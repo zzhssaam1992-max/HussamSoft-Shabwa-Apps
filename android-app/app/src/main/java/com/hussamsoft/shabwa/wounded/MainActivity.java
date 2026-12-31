@@ -2,6 +2,8 @@ package com.hussamsoft.shabwa.wounded;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.annotation.TargetApi;
+import android.net.NetworkInfo;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -226,23 +228,36 @@ public class MainActivity extends AppCompatActivity {
                 injectNativePrintAndBlobDownloadHelper();
             }
 
+            private void handleMainFrameError(WebView view) {
+                if (!isNetworkConnected() && view.getSettings().getCacheMode() != WebSettings.LOAD_CACHE_ELSE_NETWORK) {
+                    view.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+                    view.loadUrl(SYSTEM_URL);
+                    return;
+                }
+                if (splashOverlay != null) splashOverlay.setVisibility(View.GONE);
+                if (offlineOverlay != null) offlineOverlay.setVisibility(View.VISIBLE);
+            }
+
+            @TargetApi(Build.VERSION_CODES.M)
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 super.onReceivedError(view, request, error);
                 if (request != null && request.isForMainFrame()) {
-                    if (!isNetworkConnected() && view.getSettings().getCacheMode() != WebSettings.LOAD_CACHE_ELSE_NETWORK) {
-                        view.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
-                        view.loadUrl(SYSTEM_URL);
-                        return;
-                    }
-                    if (splashOverlay != null) splashOverlay.setVisibility(View.GONE);
-                    if (offlineOverlay != null) offlineOverlay.setVisibility(View.VISIBLE);
+                    handleMainFrameError(view);
                 }
             }
 
+            @SuppressWarnings("deprecation")
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                super.onReceivedError(view, errorCode, description, failingUrl);
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    handleMainFrameError(view);
+                }
+            }
+
+            private boolean handleUrlNavigation(Uri uri) {
+                if (uri == null) return true;
                 String scheme = uri.getScheme();
                 String host = uri.getHost();
                 if ("tel".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme) || "whatsapp".equalsIgnoreCase(scheme)) {
@@ -257,6 +272,18 @@ public class MainActivity extends AppCompatActivity {
                     return false;
                 }
                 return true;
+            }
+
+            @TargetApi(Build.VERSION_CODES.N)
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleUrlNavigation(request != null ? request.getUrl() : null);
+            }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleUrlNavigation(url != null ? Uri.parse(url) : null);
             }
         });
 
@@ -433,14 +460,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private boolean isNetworkConnected() {
         try {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return false;
-            Network net = cm.getActiveNetwork();
-            if (net == null) return false;
-            NetworkCapabilities caps = cm.getNetworkCapabilities(net);
-            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Network net = cm.getActiveNetwork();
+                if (net == null) return false;
+                NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+                return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            } else {
+                NetworkInfo info = cm.getActiveNetworkInfo();
+                return info != null && info.isConnected();
+            }
         } catch (Exception e) {
             return false;
         }

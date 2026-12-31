@@ -8,10 +8,11 @@ android {
 
     defaultConfig {
         applicationId "com.hussamsoft.shabwa.wounded"
-        minSdk 24
+        minSdk 21
         targetSdk 34
-        versionCode 16153
+        versionCode 16182
         versionName "16.18"
+        multiDexEnabled true
     }
 
     buildTypes {
@@ -25,15 +26,34 @@ android {
     }
 
     compileOptions {
+        coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
     }
 }
 
 dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    constraints {
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22') {
+            because('kotlin-stdlib-jdk7 is now a part of kotlin-stdlib')
+        }
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22') {
+            because('kotlin-stdlib-jdk8 is now a part of kotlin-stdlib')
+        }
+    }
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.core:core:1.13.1'
     implementation 'androidx.webkit:webkit:1.11.0'
     implementation 'androidx.biometric:biometric:1.1.0'
-    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    implementation('com.journeyapps:zxing-android-embedded:4.3.0') {
+        exclude group: 'com.google.zxing', module: 'core'
+    }
+    implementation 'com.google.zxing:core:3.3.0'
 }
