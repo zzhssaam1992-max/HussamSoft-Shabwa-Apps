@@ -2505,6 +2505,241 @@ body.hs-hide-finance button[onclick*="viewExtTravelVoucher"] {
   display: none !important;
 }
 
+
+/* ===================== V16.23 ENGINE: SEARCH MODAL, MOBILE DRAWER & MENU SCROLL ISOLATION ===================== */
+.modal-box {
+  background: #ffffff;
+  color: var(--text, #0f172a);
+  border-radius: 16px;
+  padding: 16px 18px;
+  width: 94vw;
+  max-width: 680px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 22px 54px rgba(10, 26, 18, 0.35);
+  border-top: 5px solid var(--primary, #14452f);
+}
+.modal-box .modal-header {
+  flex-shrink: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.v1623-gsearch-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  position: relative;
+}
+.v1623-gsearch-clear {
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.v1623-gsearch-clear:hover { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+.v1623-gsearch-hint {
+  font-size: 11px;
+  color: #475569;
+  margin-top: 5px;
+  flex-shrink: 0;
+  line-height: 1.45;
+}
+.v165-gsearch-results {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: 62vh !important;
+  max-height: 62dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  padding-bottom: 8px;
+}
+.v165-gsearch-item {
+  flex-shrink: 0;
+}
+@keyframes v1623HighlightPulse {
+  0% { box-shadow: 0 0 0 0 rgba(200, 155, 60, 0.9); background-color: #fef9c3; }
+  50% { box-shadow: 0 0 0 10px rgba(20, 69, 47, 0.22); background-color: #fef08a; }
+  100% { box-shadow: 0 0 0 0 rgba(20, 69, 47, 0); }
+}
+.v1623-search-highlight {
+  outline: 3px solid #c89b3c !important;
+  outline-offset: 2px;
+  border-radius: 10px;
+  animation: v1623HighlightPulse 1.15s ease-in-out 2;
+}
+
+/* Scroll lock when menus / drawer / modals are open */
+html.v1623-scroll-locked,
+body.v1623-scroll-locked {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+/* Translucent backdrop for open topbar dropdowns & mobile tabs drawer */
+.v1623-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 26, 18, 0.42);
+  z-index: 9990;
+  display: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.v1623-menu-backdrop.open { display: block; }
+
+/* Dropdown menu scrollable & completely isolated from page scroll */
+.v165-dd-menu {
+  z-index: 10002 !important;
+  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+}
+.v165-dd-menu .v165-dd-item,
+.v165-dd-menu .v165-dd-title,
+.v165-dd-menu .v165-dd-sep,
+.v165-dd-menu .v165-dd-vm-grid {
+  flex-shrink: 0;
+}
+
+/* Isolate touch scrolling inside all modals & scrollable panels */
+.modal-backdrop {
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+.modal-body,
+.v165-split-form,
+.v165-patient-hits,
+.stmt-preview-box,
+.list-mgr-items {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+/* Mobile vertical drawer toggle button (hidden on desktop wide screens) */
+.v1623-mobile-nav-btn { display: none !important; }
+.v1623-drawer-header {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 4px 10px;
+  margin-bottom: 6px;
+  border-bottom: 2px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+  z-index: 5;
+  flex-shrink: 0;
+}
+.v1623-drawer-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 820px) {
+  .v1623-mobile-nav-btn { display: inline-flex !important; }
+  .sidebar {
+    position: relative !important;
+    top: auto !important;
+    overscroll-behavior-x: contain !important;
+    touch-action: pan-x !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+body.vm-mobile .v1623-mobile-nav-btn { display: inline-flex !important; }
+body.vm-mobile .sidebar {
+  position: relative !important;
+  top: auto !important;
+  overscroll-behavior-x: contain !important;
+  touch-action: pan-x !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 680px) {
+  .v165-dd-menu {
+    position: fixed !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 82px) !important;
+    z-index: 10002 !important;
+  }
+}
+body.vm-mobile .v165-dd-menu {
+  position: fixed !important;
+  left: 10px !important;
+  right: 10px !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: calc(100dvh - 82px) !important;
+  z-index: 10002 !important;
+}
+
+/* Mobile Vertical Tabs Drawer — scrolls ONLY itself, NEVER drags app screen */
+body.v1623-mobile-nav-open .sidebar {
+  display: flex !important;
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: auto !important;
+  width: min(85vw, 315px) !important;
+  max-width: 315px !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  background: #ffffff !important;
+  z-index: 10005 !important;
+  padding: 12px 10px 30px !important;
+  gap: 5px !important;
+  border-left: 3px solid var(--gold, #c89b3c) !important;
+  border-bottom: none !important;
+  box-shadow: -10px 0 34px rgba(10, 26, 18, 0.38) !important;
+}
+body.v1623-mobile-nav-open .sidebar .v1623-drawer-header {
+  display: flex !important;
+}
+body.v1623-mobile-nav-open .sidebar .nav-item {
+  width: 100% !important;
+  white-space: normal !important;
+  flex: 0 0 auto !important;
+  padding: 10px 12px !important;
+  font-size: 13px !important;
+}
+body.vm-landscape.vm-sidebar-peek .sidebar {
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch;
+  z-index: 10005 !important;
+  max-height: calc(100dvh - 58px) !important;
+}
+
 </style>
 </head>
 <body>
@@ -2615,6 +2850,7 @@ body.hs-hide-finance button[onclick*="viewExtTravelVoucher"] {
         </div>
       </div>
       <div class="topbar-actions v165-topbar-compact">
+        <button type="button" id="v1623BtnMobileMenu" class="btn btn-outline btn-sm v165-tb-chip v1623-mobile-nav-btn" onclick="v1623ToggleMobileNav(event)" title="فتح قائمة التبويبات والأقسام">☰ <span class="v165-hide-xs">القائمة</span></button>
         <button type="button" id="v165BtnGlobalSearch" class="btn btn-outline btn-sm v165-tb-chip" onclick="v165OpenGlobalSearch()" title="بحث شامل في التبويبات والجرحى والمستشفيات (Ctrl+K)">🔍 <span class="v165-hide-xs">بحث شامل</span></button>
 
         <button id="btnTopNotifications" class="btn btn-gold btn-sm notif-btn v165-tb-chip" onclick="openNotificationsModal()" title="الإشعارات">
@@ -2657,6 +2893,7 @@ body.hs-hide-finance button[onclick*="viewExtTravelVoucher"] {
             </button>
             <button id="btnTopSync" class="v165-dd-item admin-only" onclick="v165CloseAllDropdowns(); openSyncModal()" title="المزامنة السحابية والمحلية">☁️ مزامنة السحابة</button>
             <button type="button" class="v165-dd-item" onclick="v165CloseAllDropdowns(); v165ForceLiveRefresh()" title="تحديث فوري للبيانات من السيرفر">🔄 تحديث البيانات الآن</button>
+            <button type="button" class="v165-dd-item" onclick="v165CloseAllDropdowns(); if(window.v1624ManualCheckCloudUpdate)window.v1624ManualCheckCloudUpdate();" title="فحص وتنزيل أي تعديل جديد تم رفعه على السحابة دون إعادة تثبيت التطبيق">☁️ تحديث التطبيق من السحابة الآن</button>
             <button type="button" class="v165-dd-item" id="v165BtnBiometricToggle" onclick="v165CloseAllDropdowns(); v165ToggleBiometricSetup()" title="تفعيل أو إلغاء الدخول ببصمة الجهاز">👆 إعداد الدخول بالبصمة</button>
             <button type="button" id="btnTopSelfAccount" class="v165-dd-item" onclick="v165CloseAllDropdowns(); openSelfAccountModal()" title="تغيير اسمي أو كلمة سر حسابي">🔑 حسابي / كلمة السر</button>
             <button type="button" class="v165-dd-item" onclick="v165CloseAllDropdowns(); lockScreenNow()" title="قفل الشاشة">🔒 قفل الشاشة</button>
@@ -2684,6 +2921,13 @@ body.hs-hide-finance button[onclick*="viewExtTravelVoucher"] {
     <div id="v163OfflineSyncBanner" class="v163-offline-bar"><span id="v163OfflineSyncText"></span><div id="v163OfflineSyncActions" style="display:flex;gap:6px;flex-wrap:wrap;"></div></div>
     <div class="main-layout">
       <nav class="sidebar" id="sidebarNav">
+        <div class="v1623-drawer-header" id="v1623DrawerHeader" onclick="event.stopPropagation()">
+          <div class="v1623-drawer-head-row">
+            <strong style="font-size:14px;color:#14452f;">📂 التبويبات والأقسام</strong>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;" onclick="v1623CloseMobileNav()">✖ إغلاق</button>
+          </div>
+          <input type="text" id="v1623DrawerTabFilter" class="form-control" style="font-size:12.5px;padding:7px 10px;" placeholder="🔍 ابحث عن تبويبة هنا..." oninput="v1623FilterDrawerTabs()" autocomplete="off">
+        </div>
         <!-- Admin/Supervisor Nav -->
         <button class="nav-item active admin-only" data-tab="dashboard" onclick="openTab('dashboard')"><span>📊 لوحة التحكم</span></button>
         <button class="nav-item admin-only" data-tab="patients" onclick="openTab('patients')"><span>🪖 سجل الجرحى والمرضى</span></button>
@@ -7481,13 +7725,17 @@ body.hs-hide-finance button[onclick*="viewExtTravelVoucher"] {
   </div>
 </div>
 
-<div id="v165GlobalSearchModal" class="modal-backdrop">
-  <div class="modal-box" style="max-width:680px;width:94vw;">
+<div id="v165GlobalSearchModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('v165GlobalSearchModal')">
+  <div class="modal-box" style="max-width:720px;width:94vw;" onclick="event.stopPropagation()">
     <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;color:#14452f;">🔍 البحث الشامل الذكي داخل النظام</h3>
+      <h3 style="margin:0;color:#14452f;font-size:15.5px;">🔍 البحث الشامل الذكي (التبويبات وما بداخلها وكل السجلات)</h3>
       <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('v165GlobalSearchModal')">✖ إغلاق</button>
     </div>
-    <input type="text" id="v165GlobalSearchInput" class="form-control" style="font-size:14px;padding:11px 14px;border:2px solid #14452f;" placeholder="ابحث عن تبويبة، اسم جريح، كود، بطاقة، مستشفى، صنف تموين، طبيب، أو رقم سند..." oninput="v165RunGlobalSearch()" autocomplete="off">
+    <div class="v1623-gsearch-bar">
+      <input type="text" id="v165GlobalSearchInput" class="form-control" style="flex:1;font-size:14px;padding:11px 14px;border:2px solid #14452f;" placeholder="ابحث عن أي تبويبة، أو زر/قسم بداخلها، أو جريح، شهيد، محروقات، رعاية، تموين، طبيب، مستشفى، سند..." oninput="v165RunGlobalSearch()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(window.v1623OpenFirstSearchHit)window.v1623OpenFirstSearchHit();}" autocomplete="off">
+      <button type="button" class="v1623-gsearch-clear" title="مسح البحث" onclick="var i=document.getElementById('v165GlobalSearchInput');if(i){i.value='';i.focus();}v165RunGlobalSearch();">✖</button>
+    </div>
+    <div class="v1623-gsearch-hint">💡 يبحث في أسماء التبويبات ومرادفاتها، والأزرار والأقسام داخل كل تبويبة، وجميع سجلات النظام مع احترام الصلاحيات.</div>
     <div class="v165-gsearch-results" id="v165GlobalSearchResults"></div>
   </div>
 </div>
@@ -8465,14 +8713,32 @@ function applyBranding() {
 function uid(prefix) { return prefix + "_" + Date.now() + "_" + Math.floor(Math.random()*1000); }
 function normAr(str) {
   return String(str || "")
+    .replace(/[٠-٩]/g, function(d) { return String(d.charCodeAt(0) - 1632); })
+    .replace(/[۰-۹]/g, function(d) { return String(d.charCodeAt(0) - 1776); })
     .toLowerCase()
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/عبد\s+/g, "عبد")
+    .replace(/[ىئ]/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/(عبد|ابو|ام|جار|ذو)\s+/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
+}
+function v1623MatchText(haystack, rawQuery) {
+  var q = normAr(rawQuery || "");
+  if (!q) return true;
+  var hay = normAr(haystack || "");
+  if (!hay) return false;
+  if (hay.indexOf(q) !== -1) return true;
+  var tokens = q.split(" ").filter(Boolean);
+  if (!tokens.length) return true;
+  return tokens.every(function(tok) {
+    if (hay.indexOf(tok) !== -1) return true;
+    if (tok.length > 3 && tok.indexOf("ال") === 0 && hay.indexOf(tok.slice(2)) !== -1) return true;
+    if (tok.length >= 2 && tok.indexOf("ال") !== 0 && hay.indexOf("ال" + tok) !== -1) return true;
+    return false;
+  });
 }
 function getEpisodeUnit(ep, p) { return (ep && ep.unit) ? ep.unit : (p && p.unit ? p.unit : "-"); }
 function getPatientUnitsSummary(p) {
@@ -8999,7 +9265,7 @@ function renderPatients() {
     const comp = getFileCompletion(p);
     const ci = getPatientCapInfo(p);
     const searchHay = normAr(`${p.name} ${p.milId} ${p.unit} ${getCaseType(p)} ${p.episodes.map(e=>`${e.unit||''} ${e.cause||''} ${e.injuryType||''} ${e.injuryPlace||''}`).join(' ')}`);
-    if (q && !searchHay.includes(q)) return false;
+    if (q && !v1623MatchText(searchHay, q)) return false;
     if (fct && getCaseType(p) !== fct) return false;
     if (fh && !p.episodes.some(e => e.hospitalId === fh)) return false;
     if (fs) {
@@ -11235,8 +11501,8 @@ function renderArchiveTab() {
 }
 
 function renderArchivePatientList() {
-  const q = (document.getElementById("archSearchPatient")?.value || "").trim().toLowerCase();
-  const list = getVisiblePatients().filter(p => !q || p.name.toLowerCase().includes(q) || p.milId.toLowerCase().includes(q) || p.unit.toLowerCase().includes(q));
+  const q = (document.getElementById("archSearchPatient")?.value || "").trim();
+  const list = getVisiblePatients().filter(p => !q || v1623MatchText(`${p.name||""} ${p.milId||""} ${p.fileCode||""} ${p.unit||""} ${p.phone||""}`, q));
   const container = document.getElementById("archivePatientList");
   if (!list.length) {
     container.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted); font-size:13px;">لا يوجد جرحى مطابقون للبحث.</div>`;
@@ -12197,7 +12463,8 @@ function buildStandalonePrintDocument(bodyHtml) {
     .ep-num-tag { display: inline-block; background: #edf4f0; color: #14452f; border: 1px solid #9db3a8; border-radius: 4px; padding: 0 4px; font-size: 9.5px; font-weight: 800; margin-left: 2px; }
     .no-print { display: none !important; }
     @media print { body { padding: 0; } .single-page-form { max-height: 282mm; overflow: hidden; } }
-  </style></head><body>${bodyHtml}</body></html>`;
+  </style></head><body>${bodyHtml}<div id="v1623MenuBackdrop" class="v1623-menu-backdrop" onclick="if(window.v1623CloseAllOverlays)window.v1623CloseAllOverlays()"></div>
+</body></html>`;
 }
 
 async function executeIsolatedIframePrint(bodyHtml, rawInnerHtml, extraPdfDocs) {
@@ -13565,7 +13832,7 @@ function getFilteredCompletedPatients(modeOverride) {
     if (mode === "ready" && fc.stage !== "completed") return false;
     if (mode === "awaiting" && fc.stage !== "discharged_pending") return false;
     if (mode === "inhospital" && fc.stage !== "in_hospital") return false;
-    if (q && !(`${p.name} ${p.milId} ${p.unit}`.toLowerCase().includes(q))) return false;
+    if (q && !v1623MatchText(`${p.name||""} ${p.milId||""} ${p.fileCode||""} ${p.unit||""} ${p.phone||""}`, q)) return false;
     if (ct !== "all" && getCaseType(p) !== ct) return false;
     if (unit !== "all" && p.unit !== unit) return false;
     const lastEp = (p.episodes || [])[p.episodes.length - 1] || {};
@@ -14689,7 +14956,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 
 if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=16.22").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=16.24").catch(() => {});
   });
 }
 
@@ -14797,7 +15064,7 @@ async function pushLocalNetworkSync(silent) {
     const resp = await fetch(found.ep.save, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Sync-Key": key },
-      body: JSON.stringify({ version: "16.21", syncedAt: nowStamp(), syncTs: Date.now(), state, docs })
+      body: JSON.stringify({ version: "16.24", syncedAt: nowStamp(), syncTs: Date.now(), state, docs })
     });
     const res = await resp.json();
     if (res && res.ok) {
@@ -33158,8 +33425,8 @@ if (_v1615OrigOpenProfile) {
       if (ft !== "all" && r.fuelType !== ft) return false;
       if (st !== "all" && r.status !== st) return false;
       if (q) {
-        var hay = [r.unit, r.recipientName, r.vehicleName, r.voucherNo, r.fuelType, r.notes].join(" ").toLowerCase();
-        if (!hay.includes(q)) return false;
+        var hay = [r.unit, r.recipientName, r.vehicleName, r.voucherNo, r.fuelType, r.month, r.status, r.notes].join(" ");
+        if (!v1623MatchText(hay, q)) return false;
       }
       return true;
     });
@@ -33439,8 +33706,8 @@ if (_v1615OrigOpenProfile) {
         if (d2 === null || d2 < 0 || d2 > 7) return false;
       }
       if (q) {
-        var hay = [r.name, r.militaryNo, r.unit, r.hospital, r.doctor, r.diagnosis, r.plan, r.notes].join(" ").toLowerCase();
-        if (!hay.includes(q)) return false;
+        var hay = [r.name, r.militaryNo, r.unit, r.hospital, r.doctor, r.diagnosis, r.stage, r.plan, r.notes].join(" ");
+        if (!v1623MatchText(hay, q)) return false;
       }
       return true;
     });
@@ -33654,8 +33921,8 @@ if (_v1615OrigOpenProfile) {
       if (com !== "all" && r.committeeStatus !== com) return false;
       if (unit !== "all" && (r.unit || "") !== unit) return false;
       if (q) {
-        var hay = [r.name, r.militaryNo, r.rank, r.unit, r.diagnosis, r.clinicDoctor, r.guardianName, r.guardianPhone, r.notes].join(" ").toLowerCase();
-        if (!hay.includes(q)) return false;
+        var hay = [r.name, r.militaryNo, r.rank, r.unit, r.diagnosis, r.severity, r.committeeStatus, r.clinicDoctor, r.guardianName, r.guardianPhone, r.notes].join(" ");
+        if (!v1623MatchText(hay, q)) return false;
       }
       return true;
     });
@@ -33880,8 +34147,8 @@ if (_v1615OrigOpenProfile) {
       if (cat !== "all" && r.careCategory !== cat) return false;
       if (ps !== "all" && r.payStatus !== ps) return false;
       if (q) {
-        var hay = [r.name, r.idNo, r.unit, r.careCategory, r.disabilityPct, r.receiverName, r.phone, r.decisionNo, r.notes].join(" ").toLowerCase();
-        if (!hay.includes(q)) return false;
+        var hay = [r.name, r.idNo, r.unit, r.careCategory, r.disabilityPct, r.receiverName, r.phone, r.decisionNo, r.payStatus, r.notes].join(" ");
+        if (!v1623MatchText(hay, q)) return false;
       }
       return true;
     });
@@ -34156,8 +34423,8 @@ if (_v1615OrigOpenProfile) {
       if (dues !== "all" && (r.duesStatus || "") !== dues) return false;
       if (src !== "all" && r.source !== src) return false;
       if (q) {
-        var hay = [r.name, r.militaryNo, r.rank, r.unit, r.martyrPlace, r.cause, r.hospital, r.deathCertNo, r.guardianName, r.phone, r.notes].join(" ").toLowerCase();
-        if (!hay.includes(q)) return false;
+        var hay = [r.name, r.militaryNo, r.rank, r.unit, r.martyrPlace, r.cause, r.hospital, r.deathCertNo, r.guardianName, r.phone, r.duesStatus, r.notes].join(" ");
+        if (!v1623MatchText(hay, q)) return false;
       }
       return true;
     });
@@ -35238,6 +35505,850 @@ if (_v1615OrigOpenProfile) {
       } catch (e) {}
     };
   }
+})();
+
+
+// ==========================================================================================================
+// ==== V16.23 ENGINE: DEEP GLOBAL SEARCH (TABS + INSIDE-TAB CONTENT + ALL MODULES) & MOBILE SCROLL LOCK ====
+// ==========================================================================================================
+(function() {
+  if (window.__v1623EngineLoaded) return;
+  window.__v1623EngineLoaded = true;
+
+  var V1623_TAB_SYNONYMS = {
+    dashboard: "الرئيسية لوحة التحكم احصائيات ملخص مؤشرات سريعة اختصارات",
+    patients: "الجرحى المرضى سجل المصابين حالات دخول تنويم اضافة جريح بطاقة عسكرية لواء وحدة",
+    completed_files: "مكتمل اجراءاتهم خروج تم الخروج تقرير نهائي حالات مكتملة مغلقة",
+    external_travel: "السفر العلاج بالخارج تذاكر مسافرين جوازات مالية خارج مصر الاردن الهند السعودية",
+    archive: "الارشيف الرقمي المرفقات مستندات تقارير طبية صور ملفات الجريح",
+    file_vault: "مجلد الذاكرة الداخلية pdf خزنة الملفات فحص ربط ملفات غير مربوطة كود الجريح اكواد",
+    hospitals: "المستشفيات ادارة المستشفيات مستشفى مندوب سقوف تحويل",
+    lists_mgmt: "القوائم المنسدلة الوية وحدات اسباب الاصابة انواع المرفقات ادارة القوائم",
+    smart_upload: "رفع قراءة فاتورة سند ذكي ocr مسح ضوئي كاميرا صوت",
+    vouchers: "السندات المصروفات فواتير مبالغ صرف تسوية مالية",
+    wounded_roster: "كشف الجرحى الشامل طباعة تصدير اكسل جدول شامل",
+    evacuation: "الاخلاء الطبي اسعاف نقل جرحى مسعف سائق مركبة سيارة اسعاف",
+    field_doctors: "اطباء المستشفيات الميدانية دكتور طبيب شكاوى الاطباء رواتب ميداني",
+    medical_supply: "التموين الطبي الباركود مخزن مستودع ادوية اصناف صرف توريد رصيد عهدة",
+    monthly_fuel: "المحروقات الشهرية بترول ديزل بنزين وقود زيوت شحوم صرفيات سيارات",
+    wounded_treating: "جرحى قيد العلاج مرقد عمليات جراحية علاج طبيعي مواعيد مراجعة متابعة",
+    psych_patients: "مرضى الحالات النفسية نفسي نفسية مصحة عيادة نفسية لجنة طبية",
+    care_roster: "كشف الرعاية رعاية اعانة اعاقة دائمة اسر الشهداء صرف شهري مستحقين",
+    martyrs_roster: "كشف الشهداء شهيد شهداء اكرامية ولي الدم شهادة وفاة",
+    fin_reports: "التقارير المالية الاجماليات حسابات ديون ميزانية مصروفات شهرية",
+    reports: "التقارير التصديرات طباعة pdf excel كشوفات رسمية",
+    preauth: "طلبات العمليات الكبرى موافقة مسبقة عملية جراحية",
+    messages: "المراسلات الشكاوى رسائل تعميم عام شكاوى بوابة الدخول",
+    trash: "سلة المحذوفات محذوف استرجاع حذف نهائي",
+    audit: "سجل التدقيق المتصلين حركات المستخدمين دخول خروج امان مراقبة",
+    users_mgmt: "حسابات المستخدمين الموظفين صلاحيات مناديب كلمات المرور اضافة مستخدم",
+    settings: "اعدادات النظام الحماية بصمة تلجرام سحابة مزامنة شعار نسخ احتياطي كلمة المرور تواريخ الاشتراك",
+    hosp_patients: "الجرحى المحولون الينا مرضى المستشفى",
+    hosp_vouchers: "سجل سندات تسوية مستشفانا فواتير المستشفى",
+    hosp_messages: "التواصل مع الادارة مراسلة الادارة"
+  };
+
+  var _v1623InsideTargets = [];
+
+  function v1623GetAllowedTabsInfo() {
+    var fullAdm = typeof isFullAdmin === "function" && isFullAdmin();
+    var hideFin = !fullAdm && !!((currentUser && currentUser.hideFinance) || (typeof v1595IsFinanceHidden === "function" && v1595IsFinanceHidden()));
+    var finTabs = { vouchers: 1, fin_reports: 1, smart_upload: 1 };
+    var seen = {};
+    var out = [];
+    document.querySelectorAll("#sidebarNav .nav-item").forEach(function(b) {
+      if (b.classList.contains("hidden") || b.classList.contains("v159-scope-hidden")) return;
+      var tid = b.getAttribute("data-tab") || "";
+      if (!tid || seen[tid]) return;
+      if (!fullAdm && typeof V1591_ADMIN_ONLY_TABS !== "undefined" && V1591_ADMIN_ONLY_TABS.indexOf(tid) !== -1) return;
+      if (hideFin && finTabs[tid]) return;
+      if (typeof v159HasTab === "function" && !v159HasTab(tid)) return;
+      seen[tid] = true;
+      var labelSpan = b.querySelector("span");
+      var cleanLabel = (labelSpan ? labelSpan.textContent : b.textContent || "").replace(/\s+/g, " ").trim();
+      out.push({ id: tid, label: cleanLabel, btn: b, syn: V1623_TAB_SYNONYMS[tid] || "" });
+    });
+    return out;
+  }
+
+  function v1623HighlightElement(el) {
+    if (!el) return;
+    try {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("v1623-search-highlight");
+      void el.offsetWidth;
+      el.classList.add("v1623-search-highlight");
+      setTimeout(function() { try { el.classList.remove("v1623-search-highlight"); } catch (e) {} }, 2800);
+      if ((el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA") && typeof el.focus === "function") {
+        setTimeout(function() { try { el.focus(); } catch (e) {} }, 260);
+      }
+    } catch (e) {}
+  }
+
+  window.v1623JumpInsideTab = function(tabId, targetIdx) {
+    try { closeModal("v165GlobalSearchModal"); } catch (e) {}
+    try { openTab(tabId); } catch (e) {}
+    var el = _v1623InsideTargets[targetIdx];
+    setTimeout(function() {
+      if (el && document.body.contains(el)) {
+        v1623HighlightElement(el);
+      }
+    }, 180);
+  };
+
+  window.v1623JumpToTabAndFilter = function(tabId, inputId, queryVal, renderFnName) {
+    try { closeModal("v165GlobalSearchModal"); } catch (e) {}
+    try { openTab(tabId); } catch (e) {}
+    setTimeout(function() {
+      try {
+        if (inputId) {
+          var inp = document.getElementById(inputId);
+          if (inp) {
+            inp.value = queryVal || "";
+            if (renderFnName && typeof window[renderFnName] === "function") {
+              window[renderFnName]();
+            } else {
+              inp.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+            v1623HighlightElement(inp);
+          }
+        }
+      } catch (e) {}
+    }, 160);
+  };
+
+  window.v1623OpenFirstSearchHit = function() {
+    var first = document.querySelector("#v165GlobalSearchResults .v165-gsearch-item");
+    if (first && typeof first.click === "function") first.click();
+  };
+
+  function v1623ScanInsideAllowedTabs(allowedTabs, rawQ) {
+    _v1623InsideTargets = [];
+    if (!rawQ || normAr(rawQ).length < 2) return [];
+    var isRO = document.body.classList.contains("hs-readonly");
+    var hits = [];
+    var dedup = {};
+    for (var i = 0; i < allowedTabs.length; i++) {
+      var t = allowedTabs[i];
+      var panel = document.getElementById("tab-" + t.id);
+      if (!panel) continue;
+      var nodes = panel.querySelectorAll("h2, h3, h4, .panel-title, .stat-label, button, label, select option");
+      var tabHitCount = 0;
+      for (var j = 0; j < nodes.length; j++) {
+        if (tabHitCount >= 4 || hits.length >= 20) break;
+        var node = nodes[j];
+        if (node.closest(".hidden, .v159-scope-hidden")) continue;
+        if (isRO && node.tagName === "BUTTON") {
+          var oc = node.getAttribute("onclick") || "";
+          if (/(openPatientModal|openDischarge|openTransfer|openDocModal|openVoucher|delete|Delete|export|Export|print|Print|PDF|Excel|CSV)/i.test(oc)) continue;
+        }
+        var txt = (node.textContent || "").replace(/\s+/g, " ").trim();
+        if (!txt || txt.length < 3 || txt.length > 95) continue;
+        if (!v1623MatchText(txt, rawQ)) continue;
+        var key = t.id + "|" + normAr(txt);
+        if (dedup[key]) continue;
+        dedup[key] = true;
+        var targetEl = (node.tagName === "OPTION" && node.parentElement) ? node.parentElement : node;
+        var idx = _v1623InsideTargets.push(targetEl) - 1;
+        var kind = node.tagName === "BUTTON" ? "زر إجراء" : (node.tagName === "OPTION" ? "خيار قائمة" : (node.tagName === "LABEL" ? "حقل / إعداد" : "قسم داخل التبويبة"));
+        hits.push({ tabId: t.id, tabLabel: t.label, text: txt, kind: kind, idx: idx });
+        tabHitCount++;
+      }
+    }
+    return hits;
+  }
+
+  // Override Global Search Open & Run with Deep Multi-Module & Inside-Tab Engine
+  window.v165OpenGlobalSearch = function() {
+    if (!currentUser) return;
+    try { if (typeof v1623CloseAllOverlays === "function") v1623CloseAllOverlays(); } catch (e) {}
+    var inp = document.getElementById("v165GlobalSearchInput");
+    if (inp) inp.value = "";
+    v165RunGlobalSearch();
+    openModal("v165GlobalSearchModal");
+    setTimeout(function() { if (inp) inp.focus(); }, 110);
+  };
+
+  window.v165RunGlobalSearch = function() {
+    var box = document.getElementById("v165GlobalSearchResults");
+    if (!box || !currentUser) return;
+    var inp = document.getElementById("v165GlobalSearchInput");
+    var raw = (inp && inp.value || "").trim();
+    var q = normAr(raw);
+    var fullAdm = typeof isFullAdmin === "function" && isFullAdmin();
+    var hideFin = !fullAdm && !!((currentUser && currentUser.hideFinance) || (typeof v1595IsFinanceHidden === "function" && v1595IsFinanceHidden()));
+    var allowedTabs = v1623GetAllowedTabsInfo();
+    var allowedMap = {};
+    allowedTabs.forEach(function(t) { allowedMap[t.id] = true; });
+    var htmlOut = "";
+
+    // 1. Tabs (with synonyms & multi-word matching)
+    var matchedTabs = allowedTabs.filter(function(t) {
+      return !q || v1623MatchText(t.label + " " + t.syn + " " + t.id, raw);
+    });
+    if (matchedTabs.length) {
+      htmlOut += '<div class="v165-gsearch-group">📂 التبويبات والأقسام (' + matchedTabs.length + ')</div>';
+      matchedTabs.slice(0, q ? 14 : 10).forEach(function(t) {
+        htmlOut += '<div class="v165-gsearch-item" onclick="closeModal(\'v165GlobalSearchModal\'); openTab(\'' + v156EscAttr(t.id) + '\');">' +
+          '<span style="font-weight:800;">' + v156EscHtml(t.label) + '</span>' +
+          '<span class="badge badge-approved">فتح التبويبة ↩</span></div>';
+      });
+    }
+
+    if (q.length >= 1) {
+      // 2. Inside-Tab headings, sections, buttons & options
+      var insideHits = v1623ScanInsideAllowedTabs(allowedTabs, raw);
+      if (insideHits.length) {
+        htmlOut += '<div class="v165-gsearch-group">🧭 عناصر وأقسام داخل التبويبات (' + insideHits.length + ')</div>';
+        insideHits.slice(0, 12).forEach(function(h) {
+          htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpInsideTab(\'' + v156EscAttr(h.tabId) + '\',' + h.idx + ')">' +
+            '<div><b>' + v156EscHtml(h.text) + '</b><div style="font-size:11px;color:#64748b;">داخل: ' + v156EscHtml(h.tabLabel) + ' • ' + v156EscHtml(h.kind) + '</div></div>' +
+            '<span class="badge badge-transferred">انتقال ↗</span></div>';
+        });
+      }
+
+      // 3. Patients & Episodes
+      var visPts = (typeof getVisiblePatients === "function" ? getVisiblePatients() : (state.patients || []));
+      var pts = visPts.filter(function(p) {
+        var epsTxt = (p.episodes || []).map(function(e) {
+          return [e.unit, e.cause, e.injuryType, e.injuryPlace, e.notes, e.diagnosis, (typeof hospitalName === "function" ? hospitalName(e.hospitalId) : "")].join(" ");
+        }).join(" ");
+        var hay = [p.name, p.fileCode, p.milId, p.unit, p.phone, p.notes, epsTxt].join(" ");
+        return v1623MatchText(hay, raw);
+      }).slice(0, 12);
+      if (pts.length) {
+        htmlOut += '<div class="v165-gsearch-group">🪖 الجرحى والمرضى (' + pts.length + ')</div>';
+        pts.forEach(function(p) {
+          htmlOut += '<div class="v165-gsearch-item" onclick="closeModal(\'v165GlobalSearchModal\'); openPatientProfile(\'' + v156EscAttr(p.id) + '\');">' +
+            '<div><b>' + v156EscHtml(p.name) + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(p.unit || "-") + ' • بطاقة: ' + v156EscHtml(p.milId || "-") + '</div></div>' +
+            '<span class="v164-code-chip">' + v156EscHtml(p.fileCode || "-") + '</span></div>';
+        });
+      }
+
+      // 4. Wounded Treating
+      if (fullAdm || allowedMap.wounded_treating) {
+        var trList = (state.treatingFollowups || []).filter(function(r) {
+          return v1623MatchText([r.name, r.militaryNo, r.unit, r.hospital, r.doctor, r.diagnosis, r.stage, r.plan, r.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (trList.length) {
+          htmlOut += '<div class="v165-gsearch-group">🏥 جرحى قيد العلاج (' + trList.length + ')</div>';
+          trList.forEach(function(r) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'wounded_treating\',\'treatingSearchInput\',\'' + v156EscAttr(r.name || raw) + '\',\'renderWoundedTreatingTab\')">' +
+              '<div><b>' + v156EscHtml(r.name || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(r.hospital || "-") + ' • ' + v156EscHtml(r.stage || r.diagnosis || "-") + '</div></div>' +
+              '<span class="badge badge-transferred">قيد العلاج</span></div>';
+          });
+        }
+      }
+
+      // 5. Psych Patients
+      if (fullAdm || allowedMap.psych_patients) {
+        var psyList = (state.psychPatients || []).filter(function(r) {
+          return v1623MatchText([r.name, r.militaryNo, r.rank, r.unit, r.diagnosis, r.severity, r.committeeStatus, r.clinicDoctor, r.guardianName, r.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (psyList.length) {
+          htmlOut += '<div class="v165-gsearch-group">🧠 مرضى الحالات النفسية (' + psyList.length + ')</div>';
+          psyList.forEach(function(r) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'psych_patients\',\'psychSearchInput\',\'' + v156EscAttr(r.name || raw) + '\',\'renderPsychPatientsTab\')">' +
+              '<div><b>' + v156EscHtml(r.name || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(r.unit || "-") + ' • ' + v156EscHtml(r.diagnosis || r.severity || "-") + '</div></div>' +
+              '<span class="badge badge-pending">نفسية</span></div>';
+          });
+        }
+      }
+
+      // 6. Care Roster
+      if (fullAdm || allowedMap.care_roster) {
+        var careList = (state.careRoster || []).filter(function(r) {
+          return v1623MatchText([r.name, r.idNo, r.unit, r.careCategory, r.receiverName, r.phone, r.decisionNo, r.payStatus, r.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (careList.length) {
+          htmlOut += '<div class="v165-gsearch-group">🤝 كشف الرعاية (' + careList.length + ')</div>';
+          careList.forEach(function(r) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'care_roster\',\'careSearchInput\',\'' + v156EscAttr(r.name || raw) + '\',\'renderCareRosterTab\')">' +
+              '<div><b>' + v156EscHtml(r.name || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(r.careCategory || "-") + ' • ' + v156EscHtml(r.unit || "-") + '</div></div>' +
+              '<span class="badge badge-approved">الرعاية</span></div>';
+          });
+        }
+      }
+
+      // 7. Martyrs Roster
+      if (fullAdm || allowedMap.martyrs_roster) {
+        var mList = (state.martyrsRecords || []).filter(function(r) {
+          return v1623MatchText([r.name, r.militaryNo, r.rank, r.unit, r.martyrPlace, r.cause, r.guardianName, r.deathCertNo, r.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (mList.length) {
+          htmlOut += '<div class="v165-gsearch-group">🕊️ كشف الشهداء (' + mList.length + ')</div>';
+          mList.forEach(function(r) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'martyrs_roster\',\'martyrsSearchInput\',\'' + v156EscAttr(r.name || raw) + '\',\'renderMartyrsRosterTab\')">' +
+              '<div><b>' + v156EscHtml(r.name || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(r.unit || "-") + ' • ' + v156EscHtml(r.martyrPlace || r.duesStatus || "-") + '</div></div>' +
+              '<span class="badge badge-discharged">الشهداء</span></div>';
+          });
+        }
+      }
+
+      // 8. Monthly Fuel
+      if (fullAdm || allowedMap.monthly_fuel) {
+        var fList = (state.monthlyFuel || []).filter(function(r) {
+          return v1623MatchText([r.unit, r.recipientName, r.vehicleName, r.voucherNo, r.fuelType, r.month, r.status, r.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (fList.length) {
+          htmlOut += '<div class="v165-gsearch-group">⛽ المحروقات الشهرية (' + fList.length + ')</div>';
+          fList.forEach(function(r) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'monthly_fuel\',\'fuelSearchInput\',\'' + v156EscAttr(r.recipientName || r.vehicleName || raw) + '\',\'renderMonthlyFuelTab\')">' +
+              '<div><b>⛽ ' + v156EscHtml(r.recipientName || r.vehicleName || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(r.fuelType || "-") + ' • ' + v156EscHtml(r.unit || "-") + ' • ' + v156EscHtml(r.month || "-") + '</div></div>' +
+              '<span class="badge badge-pending">محروقات</span></div>';
+          });
+        }
+      }
+
+      // 9. External Travel
+      if (fullAdm || allowedMap.external_travel) {
+        var extList = (state.externalTravels || []).filter(function(x) {
+          return v1623MatchText([x.patientName, x.milId, x.unit, x.destinationCountry, x.hospitalName, x.voucherNumber, x.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (extList.length) {
+          htmlOut += '<div class="v165-gsearch-group">✈️ السفر والعلاج بالخارج (' + extList.length + ')</div>';
+          extList.forEach(function(x) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'external_travel\',\'extSearchInput\',\'' + v156EscAttr(x.patientName || raw) + '\',\'renderExternalTravelTab\')">' +
+              '<div><b>✈️ ' + v156EscHtml(x.patientName || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(x.destinationCountry || "-") + ' • ' + v156EscHtml(x.unit || "-") + '</div></div>' +
+              '<span class="badge badge-transferred">خارج</span></div>';
+          });
+        }
+      }
+
+      // 10. Evacuation
+      if (fullAdm || allowedMap.evacuation) {
+        var evList = (state.evacuations || []).filter(function(e) {
+          return v1623MatchText([e.casualtyName, e.casualtyType, e.casualtyDetails, e.fromLocation, e.toLocation, e.medicName, e.driverName, e.vehicle, e.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (evList.length) {
+          htmlOut += '<div class="v165-gsearch-group">🚑 عمليات الإخلاء الطبي (' + evList.length + ')</div>';
+          evList.forEach(function(e) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'evacuation\',\'evacSearchInput\',\'' + v156EscAttr(e.casualtyName || raw) + '\',\'renderEvacuationTab\')">' +
+              '<div><b>🚑 ' + v156EscHtml(e.casualtyName || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(e.fromLocation || "-") + ' ← ' + v156EscHtml(e.toLocation || "-") + '</div></div>' +
+              '<span class="badge badge-pending">إخلاء</span></div>';
+          });
+        }
+      }
+
+      // 11. File Vault (PDF)
+      if (fullAdm || allowedMap.file_vault) {
+        var fvList = (state.fileVault || []).filter(function(f) {
+          return v1623MatchText([f.fileName, f.folder, f.docType, f.matchKey, f.linkedPatientName, f.linkedFileCode, f.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (fvList.length) {
+          htmlOut += '<div class="v165-gsearch-group">🗂️ مجلد الذاكرة الداخلية PDF (' + fvList.length + ')</div>';
+          fvList.forEach(function(f) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'file_vault\',\'fvSearchInput\',\'' + v156EscAttr(f.fileName || raw) + '\',\'renderFileVaultTab\')">' +
+              '<div><b>📄 ' + v156EscHtml(f.fileName || "-") + '</b><div style="font-size:11px;color:#64748b;">مجلد: ' + v156EscHtml(f.folder || "-") + (f.linkedPatientName ? (' • ' + v156EscHtml(f.linkedPatientName)) : '') + '</div></div>' +
+              '<span class="badge badge-approved">مرفق PDF</span></div>';
+          });
+        }
+      }
+
+      // 12. Hospitals
+      if (fullAdm || allowedMap.hospitals || allowedMap.reports) {
+        var hosps = (state.hospitals || []).filter(function(h) {
+          return v1623MatchText([h.name, h.city, h.delegateName, h.phone, h.username].join(" "), raw);
+        }).slice(0, 8);
+        if (hosps.length) {
+          htmlOut += '<div class="v165-gsearch-group">🏥 المستشفيات (' + hosps.length + ')</div>';
+          hosps.forEach(function(h) {
+            var tH = allowedMap.hospitals ? "hospitals" : "reports";
+            htmlOut += '<div class="v165-gsearch-item" onclick="closeModal(\'v165GlobalSearchModal\'); openTab(\'' + tH + '\');">' +
+              '<div><b>🏥 ' + v156EscHtml(h.name) + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(h.city || "-") + (h.delegateName ? (' • المندوب: ' + v156EscHtml(h.delegateName)) : '') + '</div></div>' +
+              '<span class="badge badge-transferred">عرض</span></div>';
+          });
+        }
+      }
+
+      // 13. Medical Supply Items
+      if (fullAdm || allowedMap.medical_supply) {
+        var items = (state.supplyItems || []).filter(function(it) {
+          return v1623MatchText([it.name, it.barcode, it.category, it.unit, it.batchNo, it.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (items.length) {
+          htmlOut += '<div class="v165-gsearch-group">📦 أصناف التموين الطبي (' + items.length + ')</div>';
+          items.forEach(function(it) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'medical_supply\',\'supplySearchInput\',\'' + v156EscAttr(it.name || it.barcode || raw) + '\',\'renderMedicalSupplyTab\')">' +
+              '<div><b>📦 ' + v156EscHtml(it.name) + '</b><div style="font-size:11px;color:#64748b;">باركود: <code>' + v156EscHtml(it.barcode || "-") + '</code> • الرصيد: ' + (it.qty || 0) + '</div></div>' +
+              '<span class="badge badge-approved">التموين</span></div>';
+          });
+        }
+      }
+
+      // 14. Field Doctors
+      if (fullAdm || allowedMap.field_doctors) {
+        var docs = (state.fieldDoctors || []).filter(function(d) {
+          return v1623MatchText([d.name, d.specialty, d.hospitalName, d.phone, d.address, d.notes].join(" "), raw);
+        }).slice(0, 8);
+        if (docs.length) {
+          htmlOut += '<div class="v165-gsearch-group">👨‍⚕️ الأطباء الميدانيون (' + docs.length + ')</div>';
+          docs.forEach(function(d) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'field_doctors\',\'docSearchInput\',\'' + v156EscAttr(d.name || raw) + '\',\'renderFieldDoctorsTab\')">' +
+              '<div><b>👨‍⚕️ ' + v156EscHtml(d.name) + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(d.specialty || "-") + ' • ' + v156EscHtml(d.hospitalName || "-") + '</div></div>' +
+              '<span class="badge badge-transferred">الأطباء</span></div>';
+          });
+        }
+      }
+
+      // 15. Vouchers (only if finance visible)
+      if (!hideFin && (fullAdm || allowedMap.vouchers || allowedMap.hosp_vouchers || allowedMap.fin_reports)) {
+        var vchs = (state.vouchers || []).filter(function(v) {
+          var pObj = (state.patients || []).find(function(x) { return x && x.id === v.patientId; });
+          var pNm = (v.patientName || (pObj && pObj.name) || "");
+          return v1623MatchText([v.voucherNo, v.notes, pNm, v.type, v.date, v.amountYER, v.amountSAR, v.amountUSD].join(" "), raw);
+        }).slice(0, 8);
+        if (vchs.length) {
+          htmlOut += '<div class="v165-gsearch-group">💰 السندات والفواتير (' + vchs.length + ')</div>';
+          vchs.forEach(function(v) {
+            var tV = allowedMap.vouchers ? "vouchers" : (allowedMap.hosp_vouchers ? "hosp_vouchers" : "fin_reports");
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'' + tV + '\',\'searchVoucher\',\'' + v156EscAttr(v.voucherNo || raw) + '\',\'renderVouchers\')">' +
+              '<div><b>🧾 سند #' + v156EscHtml(v.voucherNo || v.id) + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(v.date || "-") + ' • ' + v156EscHtml(v.notes || v.type || "-") + '</div></div>' +
+              '<span class="badge badge-pending">مالية</span></div>';
+          });
+        }
+      }
+
+      // 16. Pre-Auths
+      if (fullAdm || allowedMap.preauth) {
+        var pas = (state.preAuths || []).filter(function(pa) {
+          return v1623MatchText([pa.patientName, pa.procType, pa.hospitalName, pa.status, pa.notes].join(" "), raw);
+        }).slice(0, 6);
+        if (pas.length) {
+          htmlOut += '<div class="v165-gsearch-group">🩺 طلبات العمليات الكبرى (' + pas.length + ')</div>';
+          pas.forEach(function(pa) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="closeModal(\'v165GlobalSearchModal\'); openTab(\'preauth\');">' +
+              '<div><b>🩺 ' + v156EscHtml(pa.procType || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(pa.patientName || "-") + ' • ' + v156EscHtml(pa.status || "-") + '</div></div>' +
+              '<span class="badge badge-transferred">عمليات</span></div>';
+          });
+        }
+      }
+
+      // 17. Messages / Circulars / Complaints
+      if (fullAdm || allowedMap.messages || allowedMap.hosp_messages) {
+        var mTab = allowedMap.messages ? "messages" : "hosp_messages";
+        var cmps = (state.publicComplaints || []).filter(function(c) {
+          return v1623MatchText([c.name, c.category, c.text, c.contact].join(" "), raw);
+        }).slice(0, 4);
+        var circs = (state.circulars || []).filter(function(c) {
+          return v1623MatchText([c.number, c.title, c.body].join(" "), raw);
+        }).slice(0, 4);
+        if (cmps.length || circs.length) {
+          htmlOut += '<div class="v165-gsearch-group">💬 المراسلات والتعاميم والشكاوى (' + (cmps.length + circs.length) + ')</div>';
+          circs.forEach(function(c) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="closeModal(\'v165GlobalSearchModal\'); openTab(\'' + mTab + '\');">' +
+              '<div><b>📢 تعميم ' + v156EscHtml(c.number || "") + ': ' + v156EscHtml(c.title || "-") + '</b></div>' +
+              '<span class="badge badge-approved">تعميم</span></div>';
+          });
+          cmps.forEach(function(c) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="closeModal(\'v165GlobalSearchModal\'); openTab(\'' + mTab + '\');">' +
+              '<div><b>📩 شكوى: ' + v156EscHtml(c.name || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml((c.text || "").slice(0, 60)) + '</div></div>' +
+              '<span class="badge badge-pending">شكوى</span></div>';
+          });
+        }
+      }
+
+      // 18. Staff Users & Audit (Admin only)
+      if (fullAdm) {
+        var usrs = (state.staffUsers || []).filter(function(u) {
+          return v1623MatchText([u.name, u.username, u.roleTitle, u.phone].join(" "), raw);
+        }).slice(0, 6);
+        if (usrs.length) {
+          htmlOut += '<div class="v165-gsearch-group">👥 المستخدمون والموظفون (' + usrs.length + ')</div>';
+          usrs.forEach(function(u) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'users_mgmt\',\'staffListSearchInput\',\'' + v156EscAttr(u.name || u.username || raw) + '\',\'renderStaffUsersList\')">' +
+              '<div><b>👤 ' + v156EscHtml(u.name || u.username) + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(u.username || "-") + ' • ' + v156EscHtml(u.roleTitle || "-") + '</div></div>' +
+              '<span class="badge badge-approved">مستخدم</span></div>';
+          });
+        }
+        var auds = (state.auditLog || []).filter(function(a) {
+          return v1623MatchText([a.action, a.details, a.user, a.time].join(" "), raw);
+        }).slice(0, 5);
+        if (auds.length) {
+          htmlOut += '<div class="v165-gsearch-group">🛡️ سجل التدقيق (' + auds.length + ')</div>';
+          auds.forEach(function(a) {
+            htmlOut += '<div class="v165-gsearch-item" onclick="v1623JumpToTabAndFilter(\'audit\',\'auditSearchInput\',\'' + v156EscAttr(a.action || raw) + '\',\'renderAudit\')">' +
+              '<div><b>🛡️ ' + v156EscHtml(a.action || "-") + '</b><div style="font-size:11px;color:#64748b;">' + v156EscHtml(a.user || "-") + ' • ' + v156EscHtml((a.details || "").slice(0, 65)) + '</div></div>' +
+              '<span class="badge badge-discharged">تدقيق</span></div>';
+          });
+        }
+      }
+    }
+
+    box.innerHTML = htmlOut || '<div style="padding:20px;text-align:center;color:#64748b;font-weight:700;">لا توجد نتائج مطابقة للبحث «' + v156EscHtml(raw) + '».</div>';
+  };
+
+  // =========================================================================
+  // MOBILE MENU DRAWER + DROPDOWN & MODAL SCROLL ISOLATION (ANDROID/iOS/WEB)
+  // =========================================================================
+  function v1623SyncOverlayState() {
+    var hasDd = !!document.querySelector(".v165-dd-menu.open");
+    var hasDrawer = document.body.classList.contains("v1623-mobile-nav-open") || document.body.classList.contains("vm-sidebar-peek");
+    var hasModal = !!document.querySelector(".modal-backdrop.open");
+    var bd = document.getElementById("v1623MenuBackdrop");
+    if (bd) bd.classList.toggle("open", hasDd || hasDrawer);
+    var lock = hasDd || hasDrawer || hasModal;
+    document.documentElement.classList.toggle("v1623-scroll-locked", lock);
+    document.body.classList.toggle("v1623-scroll-locked", lock);
+  }
+  window.v1623SyncOverlayState = v1623SyncOverlayState;
+
+  window.v1623CloseMobileNav = function() {
+    document.body.classList.remove("v1623-mobile-nav-open", "vm-sidebar-peek");
+    var f = document.getElementById("v1623DrawerTabFilter");
+    if (f && f.value) { f.value = ""; v1623FilterDrawerTabs(); }
+    v1623SyncOverlayState();
+  };
+
+  window.v1623ToggleMobileNav = function(ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    var willOpen = !document.body.classList.contains("v1623-mobile-nav-open");
+    if (typeof v165CloseAllDropdowns === "function") v165CloseAllDropdowns();
+    document.body.classList.toggle("v1623-mobile-nav-open", willOpen);
+    v1623SyncOverlayState();
+    if (willOpen) {
+      var nav = document.getElementById("sidebarNav");
+      if (nav) nav.scrollTop = 0;
+    }
+  };
+
+  window.v1623FilterDrawerTabs = function() {
+    var raw = (document.getElementById("v1623DrawerTabFilter") && document.getElementById("v1623DrawerTabFilter").value || "").trim();
+    document.querySelectorAll("#sidebarNav .nav-item").forEach(function(b) {
+      if (b.classList.contains("hidden") || b.classList.contains("v159-scope-hidden")) {
+        b.style.removeProperty("display");
+        return;
+      }
+      var tid = b.getAttribute("data-tab") || "";
+      var syn = V1623_TAB_SYNONYMS[tid] || "";
+      var match = !raw || v1623MatchText((b.textContent || "") + " " + syn, raw);
+      b.style.display = match ? "" : "none";
+    });
+  };
+
+  window.v1623CloseAllOverlays = function() {
+    document.querySelectorAll(".v165-dd-menu.open").forEach(function(m) { m.classList.remove("open"); });
+    document.body.classList.remove("v1623-mobile-nav-open", "vm-sidebar-peek");
+    var f = document.getElementById("v1623DrawerTabFilter");
+    if (f && f.value) { f.value = ""; v1623FilterDrawerTabs(); }
+    v1623SyncOverlayState();
+  };
+
+  var _v1623OrigCloseDD = typeof v165CloseAllDropdowns === "function" ? v165CloseAllDropdowns : null;
+  window.v165CloseAllDropdowns = function() {
+    if (_v1623OrigCloseDD) _v1623OrigCloseDD();
+    else document.querySelectorAll(".v165-dd-menu.open").forEach(function(m) { m.classList.remove("open"); });
+    v1623SyncOverlayState();
+  };
+
+  window.v165ToggleDropdown = function(menuId, ev) {
+    if (ev) ev.stopPropagation();
+    var menu = document.getElementById(menuId);
+    if (!menu) return;
+    var wasOpen = menu.classList.contains("open");
+    window.v1623CloseAllOverlays();
+    if (!wasOpen) {
+      menu.classList.add("open");
+      menu.scrollTop = 0;
+      try {
+        var isSmall = window.innerWidth <= 680 || document.body.classList.contains("vm-mobile");
+        var topbar = document.querySelector(".topbar");
+        if (isSmall && topbar) {
+          var rect = topbar.getBoundingClientRect();
+          var topPx = Math.max(52, Math.round(rect.bottom + 6));
+          menu.style.top = topPx + "px";
+          menu.style.maxHeight = "calc(100dvh - " + (topPx + 14) + "px)";
+        } else {
+          menu.style.top = "";
+          menu.style.maxHeight = "calc(100dvh - 80px)";
+        }
+      } catch (e) {}
+      v1623SyncOverlayState();
+    }
+  };
+
+  if (typeof toggleLandscapeSidebarPeek === "function") {
+    var _v1623OrigPeek = toggleLandscapeSidebarPeek;
+    window.toggleLandscapeSidebarPeek = function() {
+      _v1623OrigPeek();
+      v1623SyncOverlayState();
+    };
+  }
+
+  if (typeof openModal === "function") {
+    var _v1623OrigOpenModal = openModal;
+    window.openModal = function(id) {
+      var r = _v1623OrigOpenModal.apply(this, arguments);
+      v1623SyncOverlayState();
+      return r;
+    };
+  }
+  if (typeof closeModal === "function") {
+    var _v1623OrigCloseModal = closeModal;
+    window.closeModal = function(id) {
+      var r = _v1623OrigCloseModal.apply(this, arguments);
+      v1623SyncOverlayState();
+      return r;
+    };
+  }
+
+  if (typeof openTab === "function") {
+    var _v1623OrigOpenTab = openTab;
+    window.openTab = function(tabName) {
+      if (document.body.classList.contains("v1623-mobile-nav-open") || document.body.classList.contains("vm-sidebar-peek")) {
+        window.v1623CloseMobileNav();
+      }
+      return _v1623OrigOpenTab.apply(this, arguments);
+    };
+  }
+
+  var _v1623TouchY = 0;
+  function v1623GetActiveOverlay() {
+    var dd = document.querySelector(".v165-dd-menu.open");
+    if (dd) return dd;
+    if (document.body.classList.contains("v1623-mobile-nav-open") || document.body.classList.contains("vm-sidebar-peek")) {
+      return document.getElementById("sidebarNav");
+    }
+    var modals = document.querySelectorAll(".modal-backdrop.open");
+    if (modals.length) return modals[modals.length - 1];
+    return null;
+  }
+
+  function v1623FindScrollableInside(target, boundary) {
+    var el = target;
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.scrollHeight > el.clientHeight + 2) {
+        var st = window.getComputedStyle(el);
+        var oy = st ? st.overflowY : "";
+        if (oy === "auto" || oy === "scroll") return el;
+      }
+      if (el === boundary) break;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  document.addEventListener("touchstart", function(ev) {
+    if (ev.touches && ev.touches.length) {
+      _v1623TouchY = ev.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function(ev) {
+    var overlay = v1623GetActiveOverlay();
+    if (!overlay || !ev.touches || ev.touches.length !== 1) return;
+    if (!overlay.contains(ev.target)) {
+      ev.preventDefault();
+      return;
+    }
+    var scroller = v1623FindScrollableInside(ev.target, overlay);
+    if (!scroller) {
+      ev.preventDefault();
+      return;
+    }
+    var curY = ev.touches[0].clientY;
+    var dy = curY - _v1623TouchY;
+    var atTop = scroller.scrollTop <= 0;
+    var atBottom = (scroller.scrollTop + scroller.clientHeight) >= (scroller.scrollHeight - 1);
+    if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
+      ev.preventDefault();
+    }
+  }, { passive: false });
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") {
+      if (document.body.classList.contains("v1623-mobile-nav-open") || document.body.classList.contains("vm-sidebar-peek")) {
+        window.v1623CloseMobileNav();
+      }
+    }
+  });
+})();
+
+
+// ==========================================================================================================
+// ==== V16.24 ENGINE: PERMANENT CLOUD-LIVE AUTO-UPDATER (AUTO-DETECTS ANY CLOUD UPLOAD ON APK/EXE/WEB) ====
+// ==========================================================================================================
+(function() {
+  if (window.__v1624CloudLiveOtaLoaded) return;
+  window.__v1624CloudLiveOtaLoaded = true;
+
+  var V1624_SIG_STORAGE_KEY = "hs_v1624_cloud_build_sig";
+  var V1624_RELOAD_GUARD_KEY = "hs_v1624_reloaded_for_sig";
+  var _v1624BootSig = "";
+  var _v1624Checking = false;
+
+  function v1624GetApiBase() {
+    try {
+      if (window.location.protocol === "file:") return "";
+      if (typeof v16GetPhpApiBase === "function") return v16GetPhpApiBase();
+      return window.location.origin + "/api/sync.php";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function v1624HasPendingOfflineWork() {
+    try {
+      if (typeof v163GetQueue === "function") {
+        var q = v163GetQueue();
+        if (q && (q.dirty || (q.pendingOps || 0) > 0 || (q.pendingFiles || 0) > 0)) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function v1624ShowUpdateBanner(newSig) {
+    var existing = document.getElementById("v1624CloudUpdateBanner");
+    if (existing) return;
+    var bar = document.createElement("div");
+    bar.id = "v1624CloudUpdateBanner";
+    bar.style.cssText = "position:fixed;bottom:14px;left:14px;right:14px;max-width:560px;margin:0 auto;z-index:10050;background:linear-gradient(135deg,#0c2e1f,#14452f);color:#fff;border:2px solid #c89b3c;border-radius:14px;padding:11px 14px;box-shadow:0 12px 34px rgba(0,0,0,0.34);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:inherit;";
+    bar.innerHTML =
+      '<div style="font-size:12.5px;font-weight:800;line-height:1.45;">✨ تم رفع تحديث جديد على السحابة — جاهز للتطبيق الفوري بدون إعادة تثبيت!</div>' +
+      '<div style="display:flex;gap:6px;align-items:center;">' +
+        '<button type="button" class="btn btn-gold btn-sm" style="font-weight:900;" onclick="window.v1624ApplyCloudUpdateNow(\'' + String(newSig || "").replace(/'/g, "") + '\')">🔄 تحديث الآن</button>' +
+        '<button type="button" class="btn btn-outline btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.4);" onclick="var b=document.getElementById(\'v1624CloudUpdateBanner\');if(b)b.remove();">لاحقاً</button>' +
+      '</div>';
+    document.body.appendChild(bar);
+  }
+
+  window.v1624ApplyCloudUpdateNow = async function(newSig) {
+    try {
+      if (newSig) {
+        try { localStorage.setItem(V1624_SIG_STORAGE_KEY, newSig); } catch (e) {}
+        try { sessionStorage.setItem(V1624_RELOAD_GUARD_KEY, newSig); } catch (e) {}
+      }
+      var bar = document.getElementById("v1624CloudUpdateBanner");
+      if (bar) bar.remove();
+      if (typeof showToast === "function") {
+        showToast("✨ جاري تحميل التحديث الجديد من السحابة...");
+      }
+
+      if (window.HussamAndroidUpdater && typeof window.HussamAndroidUpdater.applyCloudUpdate === "function") {
+        window.HussamAndroidUpdater.applyCloudUpdate();
+        return;
+      }
+
+      if (window.HussamDesktopUpdater && typeof window.HussamDesktopUpdater.applyCloudUpdate === "function") {
+        window.HussamDesktopUpdater.applyCloudUpdate();
+        return;
+      }
+
+      try {
+        if ("caches" in window) {
+          var keys = await caches.keys();
+          await Promise.all(keys.map(function(k) { return caches.delete(k); }));
+        }
+        if (navigator.serviceWorker) {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function(r) { return r.update().catch(function(){}); }));
+        }
+      } catch (e) {}
+      window.location.reload();
+    } catch (e) {
+      try { window.location.reload(); } catch (e2) {}
+    }
+  };
+
+  window.v1624CheckCloudAppUpdate = async function(isManual) {
+    if (_v1624Checking) return;
+    if (navigator.onLine === false) {
+      if (isManual && typeof showToast === "function") showToast("⚠️ لا يوجد اتصال بالإنترنت حالياً.");
+      return;
+    }
+    var api = v1624GetApiBase();
+    if (!api) {
+      if (isManual && typeof showToast === "function") showToast("ℹ️ أنت تعمل على نسخة محلية بدون رابط سحابة.");
+      return;
+    }
+    _v1624Checking = true;
+    try {
+      var sep = api.indexOf("?") === -1 ? "?" : "&";
+      var url = api + sep + "action=app_version&_ota=" + Date.now();
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var tm = ctrl ? setTimeout(function() { try { ctrl.abort(); } catch (e) {} }, 5500) : null;
+      var resp = await fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (tm) clearTimeout(tm);
+      if (!resp || !resp.ok) {
+        if (isManual && typeof showToast === "function") showToast("⚠️ تعذّر التواصل مع السحابة للفحص.");
+        return;
+      }
+      var data = await resp.json().catch(function() { return null; });
+      if (!data || !data.ok || !data.buildSig) {
+        if (isManual) window.v1624ApplyCloudUpdateNow("");
+        return;
+      }
+      var cloudSig = String(data.buildSig);
+
+      try {
+        if (window.HussamAndroidUpdater && typeof window.HussamAndroidUpdater.syncOfflineMirrorNow === "function") {
+          window.HussamAndroidUpdater.syncOfflineMirrorNow();
+        }
+      } catch (e) {}
+
+      var prevSaved = "";
+      try { prevSaved = localStorage.getItem(V1624_SIG_STORAGE_KEY) || ""; } catch (e) {}
+      var alreadyReloadedSig = "";
+      try { alreadyReloadedSig = sessionStorage.getItem(V1624_RELOAD_GUARD_KEY) || ""; } catch (e) {}
+
+      if (!_v1624BootSig) {
+        _v1624BootSig = cloudSig;
+        try { localStorage.setItem(V1624_SIG_STORAGE_KEY, cloudSig); } catch (e) {}
+        if (prevSaved && prevSaved !== cloudSig && alreadyReloadedSig !== cloudSig && !v1624HasPendingOfflineWork()) {
+          if (isManual) {
+            window.v1624ApplyCloudUpdateNow(cloudSig);
+          } else {
+            v1624ShowUpdateBanner(cloudSig);
+          }
+          return;
+        }
+        if (isManual) {
+          if (typeof showToast === "function") showToast("🔄 جاري سحب أحدث نسخة من السحابة وتحديث الذاكرة...");
+          setTimeout(function() { window.v1624ApplyCloudUpdateNow(cloudSig); }, 350);
+        }
+        return;
+      }
+
+      if (cloudSig !== _v1624BootSig) {
+        if (alreadyReloadedSig === cloudSig && !isManual) return;
+        var hasModal = !!document.querySelector(".modal-backdrop.open");
+        if (isManual || (!hasModal && !v1624HasPendingOfflineWork())) {
+          if (typeof showToast === "function") {
+            showToast("✨ تم اكتشاف تحديث جديد في السحابة — جاري التحديث تلقائياً...");
+          }
+          setTimeout(function() { window.v1624ApplyCloudUpdateNow(cloudSig); }, 1200);
+        } else {
+          v1624ShowUpdateBanner(cloudSig);
+        }
+      } else if (isManual) {
+        if (typeof showToast === "function") showToast("✅ التطبيق محدّث بالفعل على آخر نسخة في السحابة (وتم تحديث النسخة الاحتياطية للعمل بدون نت).");
+      }
+    } catch (e) {
+      if (isManual && typeof showToast === "function") showToast("⚠️ تعذّر فحص التحديث حالياً — تحقق من الإنترنت.");
+    } finally {
+      _v1624Checking = false;
+    }
+  };
+
+  window.v1624ManualCheckCloudUpdate = function() {
+    window.v1624CheckCloudAppUpdate(true);
+  };
+
+  if (typeof window.v163OnNativeNetworkRestored === "function") {
+    var _v1624OrigRestored = window.v163OnNativeNetworkRestored;
+    window.v163OnNativeNetworkRestored = function() {
+      var r = _v1624OrigRestored.apply(this, arguments);
+      setTimeout(function() { window.v1624CheckCloudAppUpdate(false); }, 4500);
+      return r;
+    };
+  }
+
+  window.addEventListener("online", function() {
+    setTimeout(function() { window.v1624CheckCloudAppUpdate(false); }, 3500);
+  });
+
+  setTimeout(function() { window.v1624CheckCloudAppUpdate(false); }, 4000);
+  setInterval(function() { window.v1624CheckCloudAppUpdate(false); }, 120000);
 })();
 
 </script>

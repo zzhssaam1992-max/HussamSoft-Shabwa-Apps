@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hussamsoft-shabwa-v16-22';
+const CACHE_NAME = 'hussamsoft-shabwa-v16-24';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,11 @@ const APP_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.all(APP_ASSETS.map((assetUrl) => cache.add(assetUrl).catch(() => {})))
+      Promise.all(APP_ASSETS.map((assetUrl) =>
+        fetch(assetUrl, { cache: 'no-store' })
+          .then((r) => (r && r.ok ? cache.put(assetUrl, r) : null))
+          .catch(() => {})
+      ))
     )
   );
   self.skipWaiting();
@@ -27,10 +31,11 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-function fetchWithTimeout(request, timeoutMs) {
+function fetchWithTimeout(request, timeoutMs, noStore) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('network_timeout')), timeoutMs);
-    fetch(request).then(
+    const reqInit = noStore ? { cache: 'no-store' } : undefined;
+    fetch(request, reqInit).then(
       (resp) => { clearTimeout(timer); resolve(resp); },
       (err) => { clearTimeout(timer); reject(err); }
     );
@@ -50,14 +55,22 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isNav = event.request.mode === 'navigate' || url.endsWith('/') || url.includes('index.html');
-  const netPromise = isNav ? fetchWithTimeout(event.request, 4500) : fetch(event.request);
+  const isMeta = url.includes('manifest.json');
+  const netPromise = (isNav || isMeta)
+    ? fetchWithTimeout(event.request, 5000, true)
+    : fetchWithTimeout(event.request, 6000, false);
 
   event.respondWith(
     netPromise
       .then((resp) => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           const clone = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, clone).catch(() => {});
+            if (isNav) {
+              cache.put('./index.html', resp.clone()).catch(() => {});
+            }
+          }).catch(() => {});
         }
         return resp;
       })

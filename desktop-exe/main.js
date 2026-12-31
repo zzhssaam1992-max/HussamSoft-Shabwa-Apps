@@ -8,6 +8,14 @@ let currentMode = 'online';
 let lastOfflineDetected = false;
 let reconnectWatcher = null;
 
+function getLiveCloudCacheDir() {
+  const dir = path.join(app.getPath('userData'), 'live_cloud_cache');
+  try {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  } catch (e) {}
+  return dir;
+}
+
 function getMimeType(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.html') return 'text/html; charset=utf-8';
@@ -20,16 +28,47 @@ function getMimeType(filePath) {
   return 'application/octet-stream';
 }
 
-function resolveBundledOfflineFile(pathname) {
-  if (!pathname || pathname === '/' || pathname === '/index.html') {
-    return path.join(__dirname, 'index.html');
-  }
-  if (pathname === '/manifest.json') return path.join(__dirname, 'manifest.json');
-  if (pathname === '/sw.js') return path.join(__dirname, 'sw.js');
+function getRelativeCachePath(pathname) {
+  if (!pathname || pathname === '/' || pathname === '/index.html') return 'index.html';
+  if (pathname === '/manifest.json') return 'manifest.json';
+  if (pathname === '/sw.js') return 'sw.js';
   if (pathname.startsWith('/assets/') && !pathname.includes('..')) {
-    return path.join(__dirname, pathname.replace(/^\//, ''));
+    return pathname.replace(/^\//, '');
   }
   return null;
+}
+
+function resolveOfflineFile(pathname) {
+  const rel = getRelativeCachePath(pathname);
+  if (!rel) return null;
+  const liveFile = path.join(getLiveCloudCacheDir(), rel);
+  if (fs.existsSync(liveFile)) {
+    try {
+      const st = fs.statSync(liveFile);
+      if (st.isFile() && st.size > 20) return liveFile;
+    } catch (e) {}
+  }
+  const bundledFile = path.join(__dirname, rel);
+  if (fs.existsSync(bundledFile)) return bundledFile;
+  return null;
+}
+
+function saveLiveMirrorFile(pathname, buf) {
+  try {
+    const rel = getRelativeCachePath(pathname);
+    if (!rel || !buf || !buf.length) return;
+    if (rel === 'index.html') {
+      if (buf.length < 50000) return;
+      const head = buf.slice(0, 512).toString('utf8').toLowerCase();
+      if (!head.includes('<!doctype') && !head.includes('<html')) return;
+    }
+    const target = path.join(getLiveCloudCacheDir(), rel);
+    const parent = path.dirname(target);
+    if (!fs.existsSync(parent)) fs.mkdirSync(parent, { recursive: true });
+    const tmp = target + '.tmp';
+    fs.writeFileSync(tmp, buf);
+    fs.renameSync(tmp, target);
+  } catch (e) {}
 }
 
 function installSameOriginOfflineProtocol() {
@@ -45,25 +84,37 @@ function installSameOriginOfflineProtocol() {
         !reqUrl.includes('.php');
 
       if (isCloudStaticGet) {
+        const u = new URL(reqUrl);
+        const rel = getRelativeCachePath(u.pathname);
+        const isCoreDoc = rel === 'index.html' || rel === 'sw.js' || rel === 'manifest.json';
         try {
           const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 5000);
-          const resp = await session.defaultSession.fetch(request, {
+          const timer = setTimeout(() => ctrl.abort(), 6500);
+          const fetchOpts = {
             bypassCustomProtocolHandlers: true,
             signal: ctrl.signal
-          });
+          };
+          if (isCoreDoc) fetchOpts.cache = 'no-store';
+          const resp = await session.defaultSession.fetch(request, fetchOpts);
           clearTimeout(timer);
           if (resp && resp.ok) {
             if (lastOfflineDetected) {
               lastOfflineDetected = false;
               triggerRendererReconnectSync();
             }
+            if (rel) {
+              const arrBuf = await resp.arrayBuffer();
+              const buf = Buffer.from(arrBuf);
+              saveLiveMirrorFile(u.pathname, buf);
+              const outHeaders = new Headers(resp.headers);
+              if (isCoreDoc) outHeaders.set('Cache-Control', 'no-store');
+              return new Response(buf, { status: resp.status, headers: outHeaders });
+            }
             return resp;
           }
           throw new Error('HTTP ' + (resp ? resp.status : 'ERR'));
         } catch (err) {
-          const u = new URL(reqUrl);
-          const localFile = resolveBundledOfflineFile(u.pathname);
+          const localFile = resolveOfflineFile(u.pathname);
           if (localFile && fs.existsSync(localFile)) {
             lastOfflineDetected = true;
             return new Response(fs.readFileSync(localFile), {
@@ -94,6 +145,19 @@ function triggerRendererReconnectSync() {
   } catch (e) {}
 }
 
+async function applyCloudLiveUpdateNow(win) {
+  try {
+    await session.defaultSession.clearCache();
+  } catch (e) {}
+  try {
+    const targetWin = win || mainWin;
+    if (targetWin && !targetWin.isDestroyed()) {
+      const base = CLOUD_URL.endsWith('/') ? CLOUD_URL : (CLOUD_URL + '/');
+      targetWin.loadURL(base + '?_ota=' + Date.now()).catch(() => {});
+    }
+  } catch (e) {}
+}
+
 function startDesktopReconnectWatcher() {
   if (reconnectWatcher) clearInterval(reconnectWatcher);
   reconnectWatcher = setInterval(async () => {
@@ -104,6 +168,7 @@ function startDesktopReconnectWatcher() {
       const t = setTimeout(() => ctrl.abort(), 4000);
       const r = await session.defaultSession.fetch(pingUrl, {
         bypassCustomProtocolHandlers: true,
+        cache: 'no-store',
         signal: ctrl.signal
       });
       clearTimeout(t);
@@ -122,7 +187,8 @@ function startDesktopReconnectWatcher() {
 function loadOnlineOrOffline(win, forceOffline) {
   if (forceOffline) {
     currentMode = 'offline';
-    win.loadFile(path.join(__dirname, 'index.html'));
+    const liveIdx = resolveOfflineFile('/index.html');
+    win.loadFile(liveIdx || path.join(__dirname, 'index.html'));
     return;
   }
   currentMode = 'online';
@@ -180,12 +246,17 @@ ipcMain.on('hs-print-html', (event, payload) => {
   }
 });
 
+ipcMain.on('hs-apply-cloud-update', () => {
+  applyCloudLiveUpdateNow(mainWin);
+});
+
 function buildAppMenu(win) {
   const template = [
     {
       label: 'النظام والاتصال',
       submenu: [
-        { label: '☁️ الوضع السحابي الموحّد (يعمل مع وبدون إنترنت تلقائياً)', click: () => loadOnlineOrOffline(win, false) },
+        { label: '☁️ الوضع السحابي الدائم (تحديث تلقائي + عمل بدون نت)', click: () => loadOnlineOrOffline(win, false) },
+        { label: '✨ سحب أحدث تعديل من السحابة الآن (OTA)', click: () => applyCloudLiveUpdateNow(win) },
         { label: '📤 فحص الاتصال ورفع الأعمال المعلّقة الآن', click: () => triggerRendererReconnectSync() },
         { type: 'separator' },
         { label: '🔄 تحديث الشاشة (Ctrl+R)', accelerator: 'CmdOrCtrl+R', click: () => win.webContents.reloadIgnoringCache() },
@@ -243,7 +314,7 @@ function createWindow() {
     }
   });
 
-  mainWin.webContents.setUserAgent(mainWin.webContents.getUserAgent() + ' HussamSoft-Windows-EXE/16.22');
+  mainWin.webContents.setUserAgent(mainWin.webContents.getUserAgent() + ' HussamSoft-Windows-EXE/16.24-CloudLive');
 
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
     if (!url || url === 'about:blank' || url.startsWith('blob:') || url.startsWith('data:')) {

@@ -64,7 +64,12 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -83,6 +88,7 @@ public class MainActivity extends AppCompatActivity {
     private ConnectivityManager.NetworkCallback networkCallback;
     private static final String NOTIF_CHANNEL_ID = "hussamsoft_sync_alerts";
     private volatile boolean useBundledOfflineFallback = false;
+    private volatile boolean liveMirrorSyncInProgress = false;
 
     // 1. Native Full-Screen Barcode & QR Scanner (ZXing Embedded — Offline & Ultra-Fast)
     private final ActivityResultLauncher<ScanOptions> barcodeLauncher =
@@ -140,7 +146,10 @@ public class MainActivity extends AppCompatActivity {
             useBundledOfflineFallback = false;
             offlineOverlay.setVisibility(View.GONE);
             splashOverlay.setVisibility(View.VISIBLE);
+            try { webView.clearCache(true); } catch (Exception ignored) {}
+            applyCacheModeForConnectivity();
             webView.loadUrl(SYSTEM_URL);
+            syncCloudMirrorInBackground(false);
         });
 
         requestRequiredPermissions();
@@ -161,6 +170,9 @@ public class MainActivity extends AppCompatActivity {
         registerNetworkMonitor();
         applyCacheModeForConnectivity();
         webView.loadUrl(SYSTEM_URL);
+        if (isNetworkConnected()) {
+            syncCloudMirrorInBackground(false);
+        }
     }
 
     private void requestRequiredPermissions() {
@@ -208,10 +220,11 @@ public class MainActivity extends AppCompatActivity {
         ws.setSupportZoom(true);
         ws.setBuiltInZoomControls(true);
         ws.setDisplayZoomControls(false);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setAllowFileAccessFromFileURLs(false);
         ws.setAllowUniversalAccessFromFileURLs(false);
-        ws.setUserAgentString(ws.getUserAgentString() + " HussamSoft-Android-APK/16.22");
+        ws.setUserAgentString(ws.getUserAgentString() + " HussamSoft-Android-APK/16.24-CloudLive");
         WebView.setWebContentsDebuggingEnabled(false);
 
         CookieManager.getInstance().setAcceptCookie(true);
@@ -223,6 +236,7 @@ public class MainActivity extends AppCompatActivity {
         webView.addJavascriptInterface(new NativeNotifyBridge(), "HussamAndroidNotify");
         webView.addJavascriptInterface(new BiometricBridge(), "AndroidBiometric");
         webView.addJavascriptInterface(new ViewportBridge(), "AndroidBridge");
+        webView.addJavascriptInterface(new CloudUpdaterBridge(), "HussamAndroidUpdater");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -230,6 +244,9 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 if (splashOverlay != null) splashOverlay.setVisibility(View.GONE);
                 injectNativePrintAndBlobDownloadHelper();
+                if (isNetworkConnected() && !useBundledOfflineFallback) {
+                    syncCloudMirrorInBackground(false);
+                }
             }
 
             private WebResourceResponse serveBundledOfflineAsset(Uri uri) {
@@ -266,6 +283,11 @@ public class MainActivity extends AppCompatActivity {
                         else if (path.endsWith(".jpg") || path.endsWith(".jpeg")) mime = "image/jpeg";
                     }
                     if (assetPath == null) return null;
+                    String relMirror = assetPath.replaceFirst("^offline_web/", "");
+                    File liveFile = new File(getLiveCloudCacheDir(), relMirror);
+                    if (liveFile.exists() && liveFile.isFile() && liveFile.length() > 20) {
+                        return new WebResourceResponse(mime, "UTF-8", new FileInputStream(liveFile));
+                    }
                     InputStream is = getAssets().open(assetPath);
                     return new WebResourceResponse(mime, "UTF-8", is);
                 } catch (Exception ignored) {
@@ -586,7 +608,7 @@ public class MainActivity extends AppCompatActivity {
     private void applyCacheModeForConnectivity() {
         if (webView == null) return;
         webView.getSettings().setCacheMode(
-                isNetworkConnected() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK
+                isNetworkConnected() ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_CACHE_ELSE_NETWORK
         );
     }
 
@@ -615,7 +637,8 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         if (webView != null) {
                             useBundledOfflineFallback = false;
-                            webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+                            webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+                            syncCloudMirrorInBackground(false);
                             if (offlineOverlay != null && offlineOverlay.getVisibility() == View.VISIBLE) {
                                 offlineOverlay.setVisibility(View.GONE);
                                 splashOverlay.setVisibility(View.VISIBLE);
@@ -753,4 +776,165 @@ public class MainActivity extends AppCompatActivity {
             });
         }
     }
+
+    // =========================================================================
+    // V16.24 PERMANENT CLOUD-LIVE MIRROR & AUTO-UPDATER (ZERO REBUILD NEEDED)
+    // =========================================================================
+    private File getLiveCloudCacheDir() {
+        File dir = new File(getFilesDir(), "live_cloud_cache");
+        if (!dir.exists()) {
+            try { dir.mkdirs(); } catch (Exception ignored) {}
+        }
+        return dir;
+    }
+
+    private String readSmallTextFile(File f) {
+        try {
+            if (!f.exists() || f.length() > 4096) return "";
+            FileInputStream fis = new FileInputStream(f);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[1024];
+            int n;
+            while ((n = fis.read(buf)) != -1) bos.write(buf, 0, n);
+            fis.close();
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8).trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void writeBytesAtomically(File target, byte[] data) throws Exception {
+        File parent = target.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        File tmp = new File(target.getAbsolutePath() + ".tmp");
+        FileOutputStream fos = new FileOutputStream(tmp);
+        fos.write(data);
+        fos.flush();
+        fos.close();
+        if (target.exists()) target.delete();
+        if (!tmp.renameTo(target)) {
+            FileOutputStream fos2 = new FileOutputStream(target);
+            fos2.write(data);
+            fos2.flush();
+            fos2.close();
+            tmp.delete();
+        }
+    }
+
+    private byte[] downloadCloudUrlBytes(String urlStr, int timeoutMs) {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs + 4000);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Cache-Control", "no-cache, no-store");
+            conn.setRequestProperty("Pragma", "no-cache");
+            int code = conn.getResponseCode();
+            if (code != 200) return null;
+            InputStream is = conn.getInputStream();
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = is.read(buf)) != -1) {
+                bos.write(buf, 0, n);
+            }
+            is.close();
+            return bos.toByteArray();
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) {
+                try { conn.disconnect(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    private void syncCloudMirrorInBackground(boolean forceDownload) {
+        if (!isNetworkConnected()) return;
+        if (liveMirrorSyncInProgress) return;
+        liveMirrorSyncInProgress = true;
+        Thread t = new Thread(() -> {
+            try {
+                File liveDir = getLiveCloudCacheDir();
+                File sigFile = new File(liveDir, "build_sig.txt");
+                File idxFile = new File(liveDir, "index.html");
+                String baseUrl = SYSTEM_URL.endsWith("/") ? SYSTEM_URL : (SYSTEM_URL + "/");
+                String remoteSig = "";
+
+                byte[] verBytes = downloadCloudUrlBytes(baseUrl + "api/sync.php?action=app_version&_ota=" + System.currentTimeMillis(), 6000);
+                if (verBytes != null && verBytes.length > 5) {
+                    try {
+                        JSONObject j = new JSONObject(new String(verBytes, StandardCharsets.UTF_8));
+                        if (j.optBoolean("ok", false)) {
+                            remoteSig = j.optString("buildSig", "");
+                        }
+                    } catch (Exception ignored) {}
+                }
+
+                String localSig = readSmallTextFile(sigFile);
+                boolean needFetch = forceDownload || !idxFile.exists() || idxFile.length() < 50000
+                        || (!remoteSig.isEmpty() && !remoteSig.equals(localSig));
+                if (!needFetch) return;
+
+                byte[] idxBytes = downloadCloudUrlBytes(baseUrl + "index.html?_ota=" + System.currentTimeMillis(), 12000);
+                if (idxBytes != null && idxBytes.length > 50000) {
+                    String head = new String(idxBytes, 0, Math.min(idxBytes.length, 512), StandardCharsets.UTF_8).toLowerCase();
+                    if (head.contains("<!doctype") || head.contains("<html")) {
+                        writeBytesAtomically(idxFile, idxBytes);
+                        byte[] swBytes = downloadCloudUrlBytes(baseUrl + "sw.js?_ota=" + System.currentTimeMillis(), 6000);
+                        if (swBytes != null && swBytes.length > 100) {
+                            writeBytesAtomically(new File(liveDir, "sw.js"), swBytes);
+                        }
+                        byte[] mfBytes = downloadCloudUrlBytes(baseUrl + "manifest.json?_ota=" + System.currentTimeMillis(), 6000);
+                        if (mfBytes != null && mfBytes.length > 20) {
+                            writeBytesAtomically(new File(liveDir, "manifest.json"), mfBytes);
+                        }
+                        if (!remoteSig.isEmpty()) {
+                            writeBytesAtomically(sigFile, remoteSig.getBytes(StandardCharsets.UTF_8));
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                liveMirrorSyncInProgress = false;
+            }
+        });
+        t.setDaemon(true);
+        t.start();
+    }
+
+    // Bridge 6: Permanent Cloud-Live Auto-Updater Bridge (APK never needs rebuilding for cloud edits)
+    private class CloudUpdaterBridge {
+        @JavascriptInterface
+        public String getShellVersion() {
+            return "16.24-CloudLive";
+        }
+
+        @JavascriptInterface
+        public void syncOfflineMirrorNow() {
+            syncCloudMirrorInBackground(false);
+        }
+
+        @JavascriptInterface
+        public void applyCloudUpdate() {
+            runOnUiThread(() -> {
+                try {
+                    useBundledOfflineFallback = false;
+                    if (offlineOverlay != null) offlineOverlay.setVisibility(View.GONE);
+                    if (splashOverlay != null) splashOverlay.setVisibility(View.VISIBLE);
+                    if (webView != null) {
+                        webView.clearCache(true);
+                        webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+                        String baseUrl = SYSTEM_URL.endsWith("/") ? SYSTEM_URL : (SYSTEM_URL + "/");
+                        webView.loadUrl(baseUrl + "?_ota=" + System.currentTimeMillis());
+                    }
+                    syncCloudMirrorInBackground(true);
+                } catch (Exception ignored) {}
+            });
+        }
+    }
+
 }
