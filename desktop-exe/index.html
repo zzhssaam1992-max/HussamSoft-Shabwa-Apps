@@ -14689,7 +14689,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 
 if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=16.22").catch(() => {});
   });
 }
 
@@ -35111,6 +35111,131 @@ if (_v1615OrigOpenProfile) {
       if (_v1621OrigIsAdminOnly(n)) return true;
       if (n && n.meta && n.meta.autoFromAudit) return true;
       return false;
+    };
+  }
+})();
+
+
+
+// ==========================================================================================================
+// ==== V16.22 ENGINE: ROCK-SOLID OFFLINE-FIRST QUEUE VIEWER + AUTO-SYNC ON RECONNECT (WEB / APK / EXE) ====
+// ==========================================================================================================
+(function() {
+  if (window.__v1622OfflineEnhanced) return;
+  window.__v1622OfflineEnhanced = true;
+
+  function v1622GetActiveSectionLabel() {
+    try {
+      var activeBtn = document.querySelector(".nav-btn.active, .sidebar button.active, .nav-item.active");
+      if (activeBtn) {
+        var t = (activeBtn.textContent || "").replace(/\s+/g, " ").trim();
+        if (t && t.length <= 48) return t;
+      }
+    } catch (e) {}
+    return "تعديل بيانات";
+  }
+
+  function v1622IsNativeApp() {
+    try {
+      var ua = navigator.userAgent || "";
+      return ua.indexOf("HussamSoft-Android-APK") !== -1 || ua.indexOf("HussamSoft-Windows-EXE") !== -1;
+    } catch (e) { return false; }
+  }
+
+  // Ensure native APK / EXE keeps offline pass auto-resumable when closed without logging out
+  if (typeof window.v163SaveOfflineAuthPass === "function") {
+    var _origSavePass = window.v163SaveOfflineAuthPass;
+    window.v163SaveOfflineAuthPass = async function(userObj, plainPassword) {
+      await _origSavePass(userObj, plainPassword);
+      if (v1622IsNativeApp() && userObj && !userObj.isHidden) {
+        try {
+          var raw = localStorage.getItem(V163_OFFLINE_AUTH_KEY);
+          if (raw) {
+            var rec = JSON.parse(raw);
+            rec.remembered = true;
+            localStorage.setItem(V163_OFFLINE_AUTH_KEY, JSON.stringify(rec));
+          }
+        } catch (e) {}
+      }
+    };
+  }
+
+  // Enrich offline change labels with active section name + timestamp
+  if (typeof window.v163MarkOfflineChange === "function") {
+    var _origMark = window.v163MarkOfflineChange;
+    window.v163MarkOfflineChange = function(isFile, label) {
+      var sec = v1622GetActiveSectionLabel();
+      var stamp = (typeof nowStamp === "function") ? nowStamp() : new Date().toLocaleString("ar-YE");
+      var rich = (label && label.indexOf("—") !== -1) ? (label + " (" + stamp + ")") : ((label || (isFile ? "رفع ملف/مرفق" : "تعديل بيانات")) + " — " + sec + " (" + stamp + ")");
+      return _origMark(isFile, rich);
+    };
+  }
+
+  // Build Pending Queue Inspection Modal
+  window.v1622OpenPendingQueueModal = function() {
+    var existing = document.getElementById("v1622PendingQueueModal");
+    if (existing) existing.remove();
+    var q = (typeof v163GetQueue === "function") ? v163GetQueue() : { dirty: false, pendingOps: 0, pendingFiles: 0, summaries: [] };
+    var total = (q.pendingOps || 0) + (q.pendingFiles || 0);
+    var offlineNow = (navigator.onLine === false) || (typeof _v163IsOfflineMode !== "undefined" && _v163IsOfflineMode);
+
+    var itemsHtml = (q.summaries && q.summaries.length)
+      ? q.summaries.map(function(s, i) {
+          var safe = String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+          return '<li style="padding:7px 10px;border-bottom:1px dashed #e2e8f0;font-size:12.5px;color:#0f172a;"><b>' + (i + 1) + '.</b> ' + safe + '</li>';
+        }).join("")
+      : '<li style="padding:12px;text-align:center;color:#64748b;font-size:13px;">لا توجد تفاصيل إضافية — جميع التعديلات محفوظة في الذاكرة المحلية جاهزة للرفع.</li>';
+
+    var wrap = document.createElement("div");
+    wrap.id = "v1622PendingQueueModal";
+    wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;";
+    wrap.innerHTML =
+      '<div style="background:#fff;max-width:560px;width:100%;border-radius:14px;border:2px solid #c89b3c;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden;font-family:inherit;">' +
+        '<div style="background:#0c2e1f;color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;">' +
+          '<div style="font-weight:900;font-size:15px;">📋 الأعمال المعلّقة بانتظار توفر الإنترنت (' + total + ')</div>' +
+          '<button type="button" onclick="document.getElementById(\'v1622PendingQueueModal\').remove()" style="background:transparent;border:none;color:#fde047;font-size:18px;cursor:pointer;font-weight:900;">✖</button>' +
+        '</div>' +
+        '<div style="padding:14px 18px;">' +
+          '<div style="background:' + (offlineNow ? '#fef3c7' : '#dcfce7') + ';border:1px solid ' + (offlineNow ? '#f59e0b' : '#22c55e') + ';border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;color:#1e293b;margin-bottom:12px;">' +
+            (offlineNow
+              ? '📡 حالة الاتصال: <b>بدون إنترنت حالياً</b> — جميع أعمالك محفوظة بأمان محلياً وستُرفع وتُدمج تلقائياً فور توفر الإنترنت بدون فقدان أي بيانات.'
+              : '🌐 حالة الاتصال: <b>متصل بالإنترنت</b> — يمكنك الرفع الفوري الآن أو الانتظار ثوانٍ للرفع التلقائي.') +
+          '</div>' +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:12.5px;color:#334155;">' +
+            '<span>📝 تعديلات معلّقة: <b>' + (q.pendingOps || 0) + '</b></span>' +
+            '<span>📎 ملفات ومرفقات معلّقة: <b>' + (q.pendingFiles || 0) + '</b></span>' +
+            (q.lastChangeAt ? ('<span>🕒 آخر تعديل: <b>' + q.lastChangeAt + '</b></span>') : '') +
+          '</div>' +
+          '<ul style="list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">' + itemsHtml + '</ul>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById(\'v1622PendingQueueModal\').remove(); if(typeof v163TryAutoSyncOnReconnect===\'function\') v163TryAutoSyncOnReconnect(true);">☁️ فحص ورفع المعلّق الآن</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'v1622PendingQueueModal\').remove()">إغلاق</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    wrap.addEventListener("click", function(ev) { if (ev.target === wrap) wrap.remove(); });
+    document.body.appendChild(wrap);
+  };
+
+  // Add "📋 عرض المعلّق" button inside v163RenderOfflineBanner whenever there are queued offline changes
+  if (typeof window.v163RenderOfflineBanner === "function") {
+    var _origRenderBanner = window.v163RenderOfflineBanner;
+    window.v163RenderOfflineBanner = function(stateMode, customText) {
+      _origRenderBanner(stateMode, customText);
+      try {
+        var q = (typeof v163GetQueue === "function") ? v163GetQueue() : null;
+        var acts = document.getElementById("v163OfflineSyncActions");
+        if (q && q.dirty && acts && stateMode !== "done" && stateMode !== "syncing" && !acts.querySelector("[data-v1622-view]")) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("data-v1622-view", "1");
+          btn.className = "btn btn-outline btn-sm";
+          btn.style.cssText = "padding:3px 9px;font-size:11px;background:#fff;color:#0c2e1f;";
+          btn.textContent = "📋 عرض المعلّق (" + ((q.pendingOps || 0) + (q.pendingFiles || 0)) + ")";
+          btn.onclick = window.v1622OpenPendingQueueModal;
+          acts.insertBefore(btn, acts.firstChild);
+        }
+      } catch (e) {}
     };
   }
 })();

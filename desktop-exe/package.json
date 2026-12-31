@@ -1,6 +1,6 @@
 {
   "name": "shabwa-defense-medical-services-desktop",
-  "version": "16.21.0",
+  "version": "16.22.0",
   "description": "قيادة القوات المشتركة - قوات دفاع شبوة - شعبة الخدمات الطبية",
   "main": "main.js",
   "scripts": {

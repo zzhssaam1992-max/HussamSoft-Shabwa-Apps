@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-android-apk:
-    name: 📱 Build Android APK (v16.21)
+    name: 📱 Build Android APK (v16.22)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -34,13 +34,13 @@ jobs:
       - name: Rename APK clearly
         run: |
           mkdir -p out_apk
-          cp android-app/app/build/outputs/apk/release/app-release.apk out_apk/Shabwa_Medical_Services_v16.21.apk
+          cp android-app/app/build/outputs/apk/release/app-release.apk out_apk/Shabwa_Medical_Services_v16.22.apk
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HussamSoft_Shabwa_Android_APK_v16.21
-          path: out_apk/Shabwa_Medical_Services_v16.21.apk
+          name: HussamSoft_Shabwa_Android_APK_v16.22
+          path: out_apk/Shabwa_Medical_Services_v16.22.apk
 
   build-windows-exe:
     name: 💻 Build Windows EXE (64-bit & 32-bit)
@@ -65,11 +65,11 @@ jobs:
       - name: Upload Windows EXE Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: HussamSoft_Shabwa_Windows_EXE_v16.21
+          name: HussamSoft_Shabwa_Windows_EXE_v16.22
           path: desktop-exe/dist/*.exe
 
   publish-direct-downloads:
-    name: 🚀 Publish Direct Download Links (v16.21)
+    name: 🚀 Publish Direct Download Links (v16.22)
     needs: [build-android-apk, build-windows-exe]
     if: always() && (needs.build-android-apk.result == 'success' || needs.build-windows-exe.result == 'success')
     continue-on-error: true
@@ -87,5 +87,5 @@ jobs:
           mkdir -p release_out
           find release_staging -type f \( -name "*.apk" -o -name "*.exe" \) -exec cp {} release_out/ \;
           ls -la release_out
-          gh release delete "v16.21-latest" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "v16.21-latest" release_out/* --title "قيادة القوات المشتركة - قوات دفاع شبوة - شعبة الخدمات الطبية v16.21" --notes "Direct download links for Android APK and Windows EXE."
+          gh release delete "v16.22-latest" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v16.22-latest" release_out/* --title "قيادة القوات المشتركة - قوات دفاع شبوة - شعبة الخدمات الطبية v16.22" --notes "Direct download links for Android APK and Windows EXE."

@@ -33,6 +33,7 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -62,6 +63,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private static final String NOTIF_CHANNEL_ID = "hussamsoft_sync_alerts";
+    private volatile boolean useBundledOfflineFallback = false;
 
     // 1. Native Full-Screen Barcode & QR Scanner (ZXing Embedded — Offline & Ultra-Fast)
     private final ActivityResultLauncher<ScanOptions> barcodeLauncher =
@@ -134,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
         Button btnRetry = findViewById(R.id.btnRetry);
 
         btnRetry.setOnClickListener(v -> {
+            useBundledOfflineFallback = false;
             offlineOverlay.setVisibility(View.GONE);
             splashOverlay.setVisibility(View.VISIBLE);
             webView.loadUrl(SYSTEM_URL);
@@ -207,7 +211,7 @@ public class MainActivity extends AppCompatActivity {
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setAllowFileAccessFromFileURLs(false);
         ws.setAllowUniversalAccessFromFileURLs(false);
-        ws.setUserAgentString(ws.getUserAgentString() + " HussamSoft-Android-APK/16.4");
+        ws.setUserAgentString(ws.getUserAgentString() + " HussamSoft-Android-APK/16.22");
         WebView.setWebContentsDebuggingEnabled(false);
 
         CookieManager.getInstance().setAcceptCookie(true);
@@ -228,8 +232,63 @@ public class MainActivity extends AppCompatActivity {
                 injectNativePrintAndBlobDownloadHelper();
             }
 
+            private WebResourceResponse serveBundledOfflineAsset(Uri uri) {
+                try {
+                    if (uri == null) return null;
+                    String reqHost = uri.getHost();
+                    Uri sysUri = Uri.parse(SYSTEM_URL);
+                    String sysHost = sysUri != null ? sysUri.getHost() : "";
+                    if (reqHost == null || sysHost == null) return null;
+                    String bareSys = sysHost.replaceFirst("^www\\.", "");
+                    String bareReq = reqHost.replaceFirst("^www\\.", "");
+                    if (!bareSys.equalsIgnoreCase(bareReq)) return null;
+
+                    String path = uri.getPath();
+                    if (path == null) path = "/";
+                    if (path.contains("/api/") || path.endsWith(".php")) return null;
+
+                    String assetPath = null;
+                    String mime = "application/octet-stream";
+                    if ("/".equals(path) || path.isEmpty() || "/index.html".equalsIgnoreCase(path)) {
+                        assetPath = "offline_web/index.html";
+                        mime = "text/html";
+                    } else if ("/manifest.json".equalsIgnoreCase(path)) {
+                        assetPath = "offline_web/manifest.json";
+                        mime = "application/manifest+json";
+                    } else if ("/sw.js".equalsIgnoreCase(path)) {
+                        assetPath = "offline_web/sw.js";
+                        mime = "application/javascript";
+                    } else if (path.startsWith("/assets/") && !path.contains("..")) {
+                        assetPath = "offline_web" + path;
+                        if (path.endsWith(".png")) mime = "image/png";
+                        else if (path.endsWith(".ico")) mime = "image/x-icon";
+                        else if (path.endsWith(".svg")) mime = "image/svg+xml";
+                        else if (path.endsWith(".jpg") || path.endsWith(".jpeg")) mime = "image/jpeg";
+                    }
+                    if (assetPath == null) return null;
+                    InputStream is = getAssets().open(assetPath);
+                    return new WebResourceResponse(mime, "UTF-8", is);
+                } catch (Exception ignored) {
+                    return null;
+                }
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (request != null && "GET".equalsIgnoreCase(request.getMethod())) {
+                    if (!isNetworkConnected() || useBundledOfflineFallback) {
+                        WebResourceResponse offlineResp = serveBundledOfflineAsset(request.getUrl());
+                        if (offlineResp != null) {
+                            return offlineResp;
+                        }
+                    }
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             private void handleMainFrameError(WebView view) {
-                if (!isNetworkConnected() && view.getSettings().getCacheMode() != WebSettings.LOAD_CACHE_ELSE_NETWORK) {
+                if (!useBundledOfflineFallback) {
+                    useBundledOfflineFallback = true;
                     view.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
                     view.loadUrl(SYSTEM_URL);
                     return;
@@ -252,6 +311,15 @@ public class MainActivity extends AppCompatActivity {
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                 super.onReceivedError(view, errorCode, description, failingUrl);
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    handleMainFrameError(view);
+                }
+            }
+
+            @TargetApi(Build.VERSION_CODES.M)
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                super.onReceivedHttpError(view, request, errorResponse);
+                if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
                     handleMainFrameError(view);
                 }
             }
@@ -505,7 +573,7 @@ public class MainActivity extends AppCompatActivity {
                 Network net = cm.getActiveNetwork();
                 if (net == null) return false;
                 NetworkCapabilities caps = cm.getNetworkCapabilities(net);
-                return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
             } else {
                 NetworkInfo info = cm.getActiveNetworkInfo();
                 return info != null && info.isConnected();
@@ -546,6 +614,7 @@ public class MainActivity extends AppCompatActivity {
                 public void onAvailable(@NonNull Network network) {
                     runOnUiThread(() -> {
                         if (webView != null) {
+                            useBundledOfflineFallback = false;
                             webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
                             if (offlineOverlay != null && offlineOverlay.getVisibility() == View.VISIBLE) {
                                 offlineOverlay.setVisibility(View.GONE);

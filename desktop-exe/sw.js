@@ -1,8 +1,9 @@
-const CACHE_NAME = 'hussamsoft-shabwa-v16-21';
+const CACHE_NAME = 'hussamsoft-shabwa-v16-22';
 const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './assets/mod_emblem.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/logo.png'
@@ -10,7 +11,9 @@ const APP_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(APP_ASSETS.map((assetUrl) => cache.add(assetUrl).catch(() => {})))
+    )
   );
   self.skipWaiting();
 });
@@ -24,13 +27,33 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+function fetchWithTimeout(request, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('network_timeout')), timeoutMs);
+    fetch(request).then(
+      (resp) => { clearTimeout(timer); resolve(resp); },
+      (err) => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const url = event.request.url || '';
-  if (event.request.method !== 'GET' || url.includes('/api/') || url.includes('sync.php') || url.includes('telegram.org') || url.includes('googleapis.com')) {
+  if (
+    event.request.method !== 'GET' ||
+    url.includes('/api/') ||
+    url.includes('sync.php') ||
+    url.includes('telegram.org') ||
+    url.includes('googleapis.com')
+  ) {
     return;
   }
+
+  const isNav = event.request.mode === 'navigate' || url.endsWith('/') || url.includes('index.html');
+  const netPromise = isNav ? fetchWithTimeout(event.request, 4500) : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    netPromise
       .then((resp) => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           const clone = resp.clone();
@@ -38,7 +61,11 @@ self.addEventListener('fetch', (event) => {
         }
         return resp;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(event.request).then((cached) =>
+          cached || (isNav ? (caches.match('./index.html').then((c) => c || caches.match('./'))) : undefined)
+        )
+      )
   );
 });
 
