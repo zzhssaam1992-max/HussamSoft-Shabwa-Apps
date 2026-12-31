@@ -10,8 +10,8 @@ android {
         applicationId "com.hussamsoft.shabwa.wounded"
         minSdk 21
         targetSdk 34
-        versionCode 16182
-        versionName "16.18"
+        versionCode 16210
+        versionName "16.21"
         multiDexEnabled true
     }
 

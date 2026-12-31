@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, Menu } = require('electron');
+const { app, BrowserWindow, session, Menu, ipcMain } = require('electron');
 const path = require('path');
 
 const CLOUD_URL = 'https://dr-hatem.com/';
@@ -17,6 +17,57 @@ function loadOnlineOrOffline(win, forceOffline) {
     win.loadFile(path.join(__dirname, 'index.html'));
   });
 }
+
+function openNativePrintWindow(htmlContent, autoPrint) {
+  const printWin = new BrowserWindow({
+    width: 980,
+    height: 780,
+    show: !autoPrint,
+    title: 'معاينة وطباعة التقرير الرسمي — شعبة الخدمات الطبية',
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true
+    }
+  });
+
+  if (!autoPrint) {
+    const pMenu = Menu.buildFromTemplate([
+      {
+        label: '🖨️ طباعة الآن (Ctrl+P)',
+        accelerator: 'CmdOrCtrl+P',
+        click: () => printWin.webContents.print({ silent: false, printBackground: true })
+      },
+      {
+        label: '✖ إغلاق المعاينة',
+        click: () => printWin.close()
+      }
+    ]);
+    printWin.setMenu(pMenu);
+  } else {
+    printWin.setMenu(null);
+  }
+
+  const dataUrl = 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlContent);
+  printWin.loadURL(dataUrl);
+
+  printWin.webContents.once('did-finish-load', () => {
+    if (autoPrint) {
+      setTimeout(() => {
+        printWin.webContents.print({ silent: false, printBackground: true }, () => {
+          try { printWin.close(); } catch (e) {}
+        });
+      }, 220);
+    }
+  });
+}
+
+ipcMain.on('hs-print-html', (event, payload) => {
+  if (payload && payload.html) {
+    openNativePrintWindow(payload.html, !!payload.autoPrint);
+  }
+});
 
 function buildAppMenu(win) {
   const template = [
@@ -47,7 +98,7 @@ function buildAppMenu(win) {
 
 function isAllowedUrl(urlStr) {
   try {
-    if (urlStr.startsWith('file://')) return true;
+    if (urlStr.startsWith('file://') || urlStr.startsWith('blob:') || urlStr.startsWith('data:') || urlStr === 'about:blank') return true;
     const u = new URL(urlStr);
     return (u.protocol === 'https:' || u.protocol === 'https:') && (u.hostname === 'dr-hatem.com' || u.hostname === 'www.dr-hatem.com');
   } catch (e) {
@@ -66,9 +117,10 @@ function createWindow() {
     height: 840,
     minWidth: 960,
     minHeight: 650,
-    title: 'حسام سوفت — نظام إدارة الجرحى والمستشفيات | قوات دفاع شبوة',
+    title: 'قيادة القوات المشتركة - قوات دفاع شبوة - شعبة الخدمات الطبية',
     icon: path.join(__dirname, 'assets', 'icon.ico'),
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -76,8 +128,24 @@ function createWindow() {
     }
   });
 
-  mainWin.webContents.setUserAgent(mainWin.webContents.getUserAgent() + ' HussamSoft-Windows-EXE/16.4');
-  mainWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWin.webContents.setUserAgent(mainWin.webContents.getUserAgent() + ' HussamSoft-Windows-EXE/16.21');
+
+  mainWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (!url || url === 'about:blank' || url.startsWith('blob:') || url.startsWith('data:')) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 980,
+          height: 780,
+          title: 'معاينة وطباعة — شعبة الخدمات الطبية',
+          icon: path.join(__dirname, 'assets', 'icon.ico'),
+          webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
+        }
+      };
+    }
+    return { action: 'deny' };
+  });
+
   mainWin.webContents.on('will-navigate', (event, url) => {
     if (!isAllowedUrl(url)) event.preventDefault();
   });

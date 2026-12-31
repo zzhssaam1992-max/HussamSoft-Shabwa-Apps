@@ -1,7 +1,7 @@
 {
-  "name": "hussamsoft-shabwa-wounded-desktop",
-  "version": "16.18.0",
-  "description": "حسام سوفت — نظام إدارة الجرحى والمستشفيات | قوات دفاع شبوة",
+  "name": "shabwa-defense-medical-services-desktop",
+  "version": "16.21.0",
+  "description": "قيادة القوات المشتركة - قوات دفاع شبوة - شعبة الخدمات الطبية",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -9,7 +9,7 @@
   },
   "build": {
     "appId": "com.hussamsoft.shabwa.wounded",
-    "productName": "HussamSoft_Shabwa_Wounded",
+    "productName": "Shabwa_Defense_Medical_Services",
     "win": {
       "icon": "assets/icon.ico",
       "target": [
@@ -33,11 +33,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "حسام سوفت - الجرحى"
+      "shortcutName": "قيادة القوات المشتركة - قوات دفاع شبوة - شعبة الخدمات الطبية"
     },
     "files": [
       "index.html",
       "main.js",
+      "preload.js",
       "local_server.js",
       "sw.js",
       "manifest.json",

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hussamsoft-shabwa-v16-18';
+const CACHE_NAME = 'hussamsoft-shabwa-v16-21';
 const APP_ASSETS = [
   './',
   './index.html',

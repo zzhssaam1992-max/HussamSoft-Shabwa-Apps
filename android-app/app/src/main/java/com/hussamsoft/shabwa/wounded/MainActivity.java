@@ -390,7 +390,7 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 ScanOptions opts = new ScanOptions();
                 opts.setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES);
-                opts.setPrompt("وجّه الكاميرا نحو الباركود أو رمز السند — حسام سوفت");
+                opts.setPrompt("وجّه الكاميرا نحو الباركود أو رمز السند — شعبة الخدمات الطبية");
                 opts.setCameraId(0);
                 opts.setBeepEnabled(true);
                 opts.setBarcodeImageEnabled(false);
@@ -414,6 +414,42 @@ public class MainActivity extends AppCompatActivity {
                     }
                 } catch (Exception e) {
                     Toast.makeText(MainActivity.this, "تعذّر فتح نافذة الطباعة: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        private WebView printWebViewRef = null;
+
+        @JavascriptInterface
+        public void printHtml(String fullHtml) {
+            runOnUiThread(() -> {
+                try {
+                    if (fullHtml == null || fullHtml.trim().isEmpty()) {
+                        printPage();
+                        return;
+                    }
+                    WebView pwv = new WebView(MainActivity.this);
+                    pwv.getSettings().setJavaScriptEnabled(false);
+                    pwv.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            try {
+                                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                if (pm != null) {
+                                    String jobName = "HussamSoft_Shabwa_Report";
+                                    PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
+                                    pm.print(jobName, adapter, new PrintAttributes.Builder().build());
+                                }
+                            } catch (Exception ex) {
+                                Toast.makeText(MainActivity.this, "تعذّر فتح معاينة الطباعة: " + ex.getMessage(), Toast.LENGTH_LONG).show();
+                            }
+                            printWebViewRef = null;
+                        }
+                    });
+                    printWebViewRef = pwv;
+                    pwv.loadDataWithBaseURL(SYSTEM_URL, fullHtml, "text/html", "UTF-8", null);
+                } catch (Exception e) {
+                    printPage();
                 }
             });
         }
@@ -492,7 +528,7 @@ public class MainActivity extends AppCompatActivity {
             if (nm != null) {
                 NotificationChannel ch = new NotificationChannel(
                         NOTIF_CHANNEL_ID,
-                        "إشعارات المزامنة والتنبيهات — حسام سوفت",
+                        "إشعارات المزامنة والتنبيهات — شعبة الخدمات الطبية",
                         NotificationManager.IMPORTANCE_HIGH
                 );
                 ch.setDescription("تنبيهات رفع البيانات التلقائي عند عودة الإنترنت وإشعارات النظام");
@@ -552,7 +588,7 @@ public class MainActivity extends AppCompatActivity {
                     if (nm == null) return;
                     NotificationCompat.Builder b = new NotificationCompat.Builder(MainActivity.this, NOTIF_CHANNEL_ID)
                             .setSmallIcon(R.mipmap.ic_launcher)
-                            .setContentTitle(title != null ? title : "حسام سوفت")
+                            .setContentTitle(title != null ? title : "قيادة القوات المشتركة - قوات دفاع شبوة - شعبة الخدمات الطبية")
                             .setContentText(body != null ? body : "")
                             .setStyle(new NotificationCompat.BigTextStyle().bigText(body != null ? body : ""))
                             .setPriority(NotificationCompat.PRIORITY_HIGH)
